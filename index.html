@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#E9ECEE">
-<meta name="description" content="Seven tiny games that measure your instincts. One challenge a day, the same for everyone.">
+<meta name="description" content="Tiny games that measure your instincts. One challenge a day, the same for everyone.">
 <title>BY FEEL</title>
 <style>
 :root{--ground:#E9ECEE;--ink:#101418;--soft:#5A646E;--rule:#101418;
@@ -70,10 +70,15 @@ const GAMES=[
   {id:'pour',    key:'pour.v1',      bg:'#0E2A23',fg:'#F2E9D5',ac:'#F2A33A'},
   {id:'beat',    key:'beat.v1',      bg:'#EE4B2B',fg:'#16110E',ac:'#F7F0DF'},
   {id:'papercut',key:'papercut.v1',  bg:'#1A0E0A',fg:'#F3E3C8',ac:'#D9281C'},
-  {id:'marbles', key:'marbles.v1',   bg:'#CFE9F8',fg:'#14254F',ac:'#FF4F8B'}
+  {id:'marbles', key:'marbles.v1',   bg:'#CFE9F8',fg:'#14254F',ac:'#FF4F8B'},
+  {id:'witness', key:'witness.v1',   bg:'#101A33',fg:'#E9EDF5',ac:'#FFC400'},
+  {id:'pitch',   key:'pitch.v1',     bg:'#DDD9D0',fg:'#1A1917',ac:'#F25C1F'},
+  {id:'tunnel',  key:'tunnel.v1',    bg:'#2B1436',fg:'#FFF8EE',ac:'#FFD21F'},
+  {id:'color',   key:'color.v1',     bg:'#8C8C8C',fg:'#111111',ac:'#FFFFFF'},
+  {id:'angle',   key:'angle.v1',     bg:'#17479E',fg:'#F2F6FF',ac:'#FFC629'}
 ];
 const I18N={
-  en:{tag:'EN',title:'BY FEEL',lede:'Seven tiny games that measure your instincts. One challenge a day, the same for everyone.',
+  en:{tag:'EN',title:'BY FEEL',lede:'{m} tiny games that measure your instincts. One challenge a day, the same for everyone.',
     done:'{n} of {m} played today',foot:'New challenges at midnight, your time. Scores stay on this device.',
     games:{
       split:['SPLIT 50/50','One swipe. Two equal halves.'],
@@ -82,8 +87,13 @@ const I18N={
       pour:['POUR BY FEEL','Hold to pour. Stop at the exact amount, no markings.'],
       beat:['HUMAN METRONOME','Four beats in, then keep time in silence.'],
       papercut:['SNIP & UNFOLD','Look for 3 seconds, cut the folded paper, unfold.'],
-      marbles:['COUNT IN 3','Three seconds with the jar. How many?']}},
-  'zh-Hans':{tag:'简',title:'凭感觉',lede:'七个测直觉的小游戏。每天一题，所有人都一样。',
+      marbles:['COUNT IN 3','Three seconds with the jar. How many?'],
+      witness:['3-SECOND WITNESS','A face for 3 seconds. Rebuild it from memory.'],
+      pitch:['HUMAN TUNER','Hear a note, then find it again in silence.'],
+      tunnel:['TUNNEL STOP','The train goes dark. Stop it on the mark.'],
+      color:['COLOR BY FEEL','A colour for 3 seconds. Mix it back from memory.'],
+      angle:['HUMAN PROTRACTOR','Turn the hand to the angle. No markings.']}},
+  'zh-Hans':{tag:'简',title:'凭感觉',lede:'{m} 个测直觉的小游戏。每天一题，所有人都一样。',
     done:'今日已玩 {n} / {m}',foot:'每天零点换题。成绩只保存在这台设备上。',
     games:{
       split:['一刀平分','一刀下去，刚好对半'],
@@ -92,8 +102,13 @@ const I18N={
       pour:['凭感觉倒水','按住倒，松手停，没有刻度'],
       beat:['人类节拍器','听 4 拍，然后在安静里接着打'],
       papercut:['一剪成花','看 3 秒，剪折好的纸，展开见真章'],
-      marbles:['三秒数豆','看 3 秒，猜罐子里有多少颗']}},
-  'zh-Hant':{tag:'繁',title:'憑感覺',lede:'七個測直覺的小遊戲。每天一題，所有人都一樣。',
+      marbles:['三秒数豆','看 3 秒，猜罐子里有多少颗'],
+      witness:['三秒目击者','看 3 秒脸，凭记忆拼出画像'],
+      pitch:['人类调音器','听一个音，然后凭记忆把它找回来'],
+      tunnel:['隧道盲停','火车进了隧道，凭感觉停在线上'],
+      color:['凭感觉调色','看 3 秒颜色，凭记忆调出来'],
+      angle:['人类量角器','把指针转到指定角度，没有刻度']}},
+  'zh-Hant':{tag:'繁',title:'憑感覺',lede:'{m} 個測直覺的小遊戲。每天一題，所有人都一樣。',
     done:'今日已玩 {n} / {m}',foot:'每天零點換題。成績只儲存在這台裝置上。',
     games:{
       split:['一刀平分','一刀下去，剛好對半'],
@@ -102,7 +117,12 @@ const I18N={
       pour:['憑感覺倒水','按住倒，鬆手停，沒有刻度'],
       beat:['人類節拍器','聽 4 拍，然後在安靜裡接著打'],
       papercut:['一剪成花','看 3 秒，剪摺好的紙，展開見真章'],
-      marbles:['三秒數豆','看 3 秒，猜罐子裡有多少顆']}}
+      marbles:['三秒數豆','看 3 秒，猜罐子裡有多少顆'],
+      witness:['三秒目擊者','看 3 秒臉，憑記憶拼出畫像'],
+      pitch:['人類調音器','聽一個音，然後憑記憶把它找回來'],
+      tunnel:['隧道盲停','火車進了隧道，憑感覺停在線上'],
+      color:['憑感覺調色','看 3 秒顏色，憑記憶調出來'],
+      angle:['人類量角器','把指針轉到指定角度，沒有刻度']}}
 };
 function pickLang(saved,langs){
   if(saved&&I18N[saved])return saved;
@@ -131,7 +151,12 @@ const GLYPH={
   pour:'<path d="M21 30h22l-2 23H23z" fill="var(--ac)"/><path d="M17 9h30l-4 46H21z" fill="none" stroke="var(--fg)" stroke-width="3.5" stroke-linejoin="round"/>',
   beat:'<g fill="var(--fg)"><circle cx="9" cy="22" r="6"/><circle cx="24" cy="22" r="6"/><circle cx="39" cy="22" r="6"/><circle cx="54" cy="22" r="6"/></g><g stroke="var(--ac)" stroke-width="3" stroke-linecap="round"><path d="M6 40v12M13 40v12M21 40v12M28 40v12M36 40v12M43 40v12M51 40v12M58 40v12"/></g>',
   papercut:'<g transform="translate(32 32)" fill="var(--ac)">'+[0,45,90,135,180,225,270,315].map(a=>`<path transform="rotate(${a})" d="M0-6c6-6 7-16 0-23c-7 7-6 17 0 23z"/>`).join('')+'<circle r="4.5" fill="var(--fg)"/></g>',
-  marbles:'<path d="M17 14h30v36a6 6 0 0 1-6 6H23a6 6 0 0 1-6-6z" fill="none" stroke="var(--fg)" stroke-width="3.5"/><path d="M14 9h36" stroke="var(--fg)" stroke-width="4" stroke-linecap="round"/><g><circle cx="25" cy="47" r="5" fill="var(--ac)"/><circle cx="36" cy="48" r="5" fill="var(--fg)"/><circle cx="30" cy="38" r="5" fill="var(--fg)"/><circle cx="40" cy="38" r="5" fill="var(--ac)"/><circle cx="24" cy="29" r="5" fill="var(--fg)"/><circle cx="35" cy="28" r="5" fill="var(--ac)"/></g>'
+  marbles:'<path d="M17 14h30v36a6 6 0 0 1-6 6H23a6 6 0 0 1-6-6z" fill="none" stroke="var(--fg)" stroke-width="3.5"/><path d="M14 9h36" stroke="var(--fg)" stroke-width="4" stroke-linecap="round"/><g><circle cx="25" cy="47" r="5" fill="var(--ac)"/><circle cx="36" cy="48" r="5" fill="var(--fg)"/><circle cx="30" cy="38" r="5" fill="var(--fg)"/><circle cx="40" cy="38" r="5" fill="var(--ac)"/><circle cx="24" cy="29" r="5" fill="var(--fg)"/><circle cx="35" cy="28" r="5" fill="var(--ac)"/></g>',
+  witness:'<rect x="12" y="9" width="40" height="48" fill="var(--fg)"/><circle cx="25" cy="29" r="3.2" fill="var(--bg)"/><circle cx="39" cy="29" r="3.2" fill="var(--bg)"/><path d="M24 41q8 6 16 0" fill="none" stroke="var(--bg)" stroke-width="3" stroke-linecap="round"/><rect x="36" y="3" width="20" height="10" fill="var(--ac)" transform="rotate(8 46 8)"/>',
+  pitch:'<path d="M3 32c5-22 11-22 16 0s11 22 16 0 11-22 16 0 8 14 10 6" fill="none" stroke="var(--fg)" stroke-width="3.5" stroke-linecap="round"/><circle cx="35" cy="32" r="7" fill="var(--ac)"/>',
+  tunnel:'<path d="M26 54V34a17 17 0 0 1 34 0v20z" fill="var(--fg)"/><path d="M2 55h60" stroke="var(--fg)" stroke-width="3" stroke-linecap="round"/><g fill="var(--ac)"><rect x="2" y="42" width="8" height="8"/><rect x="13" y="42" width="8" height="8"/></g>',
+  color:'<rect x="8" y="15" width="30" height="40" fill="#4F86B8"/><rect x="26" y="9" width="30" height="40" fill="#9DB86B"/><rect x="26" y="41" width="30" height="8" fill="#FFFFFF"/>',
+  angle:'<path d="M10 52h46M10 52L42 12" fill="none" stroke="var(--fg)" stroke-width="3.5" stroke-linecap="round"/><path d="M34 52a24 24 0 0 0-9-18.7" fill="none" stroke="var(--ac)" stroke-width="3.5" stroke-linecap="round"/>'
 };
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const $=id=>document.getElementById(id),TODAY=dateSeed();
@@ -139,7 +164,7 @@ let lang=pickLang(new URLSearchParams(location.search).get('lang')||get('wg.lang
 function render(){
   const L=I18N[lang],suffix=location.protocol==='file:'?'index.html':'';
   document.documentElement.lang=lang;document.title=L.title;
-  $('title').textContent=L.title;$('lede').textContent=L.lede;$('foot').textContent=L.foot;$('lang').textContent=L.tag;
+  $('title').textContent=L.title;$('lede').textContent=L.lede.replace('{m}',GAMES.length);$('foot').textContent=L.foot;$('lang').textContent=L.tag;
   let n=0;
   $('games').innerHTML=GAMES.map(g=>{
     const played=playedToday(get(g.key),TODAY);if(played)n++;

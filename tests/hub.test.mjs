@@ -6,8 +6,8 @@ import { loadCore } from './load-core.mjs';
 const C = loadCore('../index.html', ['GAMES', 'I18N', 'pickLang', 'playedToday', 'dateSeed']);
 
 test('every game on the homepage exists, and uses the save key the homepage reads', () => {
-  assert.equal(C.GAMES.length, 7);
-  assert.equal(new Set(C.GAMES.map(g => g.id)).size, 7);
+  assert.equal(C.GAMES.length, 12);
+  assert.equal(new Set(C.GAMES.map(g => g.id)).size, 12);
   for (const g of C.GAMES) {
     const file = new URL(`../${g.id}/index.html`, import.meta.url);
     assert.ok(existsSync(file), `${g.id}/index.html is missing`);
@@ -16,13 +16,14 @@ test('every game on the homepage exists, and uses the save key the homepage read
   }
 });
 
-test('homepage copy exists in all three languages for all seven games', () => {
+test('homepage copy exists in all three languages for every game', () => {
   assert.deepEqual(Object.keys(C.I18N), ['en', 'zh-Hans', 'zh-Hant']);
   for (const l of Object.keys(C.I18N)) {
     assert.deepEqual(Object.keys(C.I18N[l]), Object.keys(C.I18N.en));
     assert.deepEqual(Object.keys(C.I18N[l].games), C.GAMES.map(g => g.id));
     for (const [name, line] of Object.values(C.I18N[l].games)) { assert.ok(name.length > 1); assert.ok(line.length > 5); }
     assert.ok(C.I18N[l].done.includes('{n}') && C.I18N[l].done.includes('{m}'));
+    assert.ok(C.I18N[l].lede.includes('{m}'));
   }
   assert.equal(C.pickLang(null, ['zh-HK']), 'zh-Hant');
   assert.equal(C.pickLang(null, ['zh-CN']), 'zh-Hans');

@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2B1436">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>TUNNEL STOP</title>
+<style>
+:root{
+  --plum:#2B1436;--night:#160B1D;--white:#FFF8EE;--soft:#E9C9C0;--yellow:#FFD21F;
+  --sign:"Avenir Next","Frutiger","Gill Sans","Segoe UI","Helvetica Neue",Arial,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+}
+html[lang="zh-Hant"]{--sign:"Avenir Next","Frutiger","Gill Sans","Segoe UI","Helvetica Neue",Arial,"PingFang TC","Hiragino Sans CNS","Microsoft JhengHei","Noto Sans CJK TC",sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{position:fixed;inset:0;display:flex;justify-content:center;background:#0C0611;color:var(--white);font-family:var(--sign);font-weight:600}
+#app{position:relative;width:min(100vw,480px);height:100%;height:100dvh;overflow:hidden;background:var(--plum)}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#pad{position:absolute;inset:0;cursor:pointer}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+
+#hud{position:absolute;z-index:3;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;
+  padding:calc(14px + env(safe-area-inset-top)) 16px 0;pointer-events:none}
+.run{display:flex;flex-direction:column;gap:8px}
+#runLabel{font-size:15px;letter-spacing:.05em}
+#pips{display:flex;gap:6px}
+#pips i{width:20px;height:6px;border-radius:3px;background:rgba(255,248,238,.25)}
+#pips i.done{background:var(--white)}
+#pips i.on{background:var(--yellow)}
+.tools{display:flex;gap:8px;pointer-events:auto}
+.tools button{width:38px;height:38px;border:1.5px solid rgba(255,248,238,.6);border-radius:50%;font-size:13px;font-weight:700;display:grid;place-items:center;background:rgba(43,20,54,.4)}
+.tools svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+#cue{position:absolute;left:0;right:0;top:79%;text-align:center;font-size:19px;letter-spacing:.06em;pointer-events:none;transition:opacity .3s;color:var(--soft)}
+#cue.off{opacity:0}
+#result{position:absolute;left:18px;right:18px;top:calc(86px + env(safe-area-inset-top));pointer-events:none}
+#ratingWord{font-size:clamp(30px,9.4vw,42px);font-weight:800;line-height:1;letter-spacing:.01em;color:var(--yellow);animation:arrive .32s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes arrive{from{transform:translateX(-26px);opacity:0}to{transform:none;opacity:1}}
+#missLine{display:flex;align-items:baseline;gap:10px;margin-top:8px}
+#missNum{font-size:clamp(70px,23vw,104px);font-weight:800;line-height:.9;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#missLine span{font-size:26px}
+#missText{margin-top:8px;font-size:19px;letter-spacing:.03em;color:var(--soft)}
+
+#summary{position:absolute;inset:0;background:var(--plum);display:flex;flex-direction:column;justify-content:flex-end;
+  padding:calc(66px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));gap:clamp(8px,1.8vh,16px);animation:fade .3s both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.rank{display:flex;align-items:flex-end;gap:14px}
+#rankLetter{font-size:clamp(84px,27vw,124px);font-weight:800;line-height:.8;letter-spacing:-.04em;color:var(--yellow)}
+#rankTitle{margin:0;font-size:clamp(22px,6.6vw,30px);line-height:1.12}
+#rankQuip{margin:5px 0 0;font-size:15px;line-height:1.42;font-weight:500;color:var(--soft)}
+.big{display:grid;grid-template-columns:1fr 1fr;border-top:1.5px solid rgba(255,248,238,.45);border-bottom:1.5px solid rgba(255,248,238,.45)}
+.big div{padding:9px 0}.big div+div{border-left:1.5px solid rgba(255,248,238,.45);padding-left:14px}
+.big .k{display:block;font-size:13px;font-weight:500;color:var(--soft)}
+.big b{font-size:clamp(28px,9vw,40px);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#sumRounds{display:flex;flex-direction:column;gap:3px;background:rgba(12,6,17,.55);padding:8px 12px}
+#sumRounds .row{display:grid;grid-template-columns:1fr 92px;align-items:center;gap:10px}
+#sumRounds .row canvas{width:100%;height:clamp(26px,4.4vh,38px);display:block}
+#sumRounds .row span{font-size:16px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#sumMeta{margin:0;font-size:13px;font-weight:500;color:var(--soft)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.btns button{height:48px;border:1.5px solid rgba(255,248,238,.6);font-size:16px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+.btns button.pri{grid-column:1/-1;height:56px;background:var(--yellow);border-color:var(--yellow);color:var(--night);font-size:19px;font-weight:800}
+.btns button:active{transform:translateY(2px)}
+
+#modal{position:absolute;inset:0;z-index:5;background:rgba(12,6,17,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));gap:12px;animation:fade .25s both}
+#posterImg{max-width:100%;max-height:calc(100% - 150px);aspect-ratio:3/4;box-shadow:0 18px 60px rgba(0,0,0,.6);
+  -webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto;touch-action:auto;pointer-events:auto}
+#modal p{margin:0;font-size:14px;font-weight:500;color:var(--soft)}
+#modal .btns{width:100%;grid-template-columns:repeat(3,1fr)}
+#modal .btns button{height:46px;font-size:14px}
+#btnClose{position:absolute;right:14px;top:calc(12px + env(safe-area-inset-top));width:38px;height:38px;font-size:24px;line-height:1;border:1.5px solid rgba(255,248,238,.6);border-radius:50%}
+#toast{position:absolute;z-index:7;left:50%;top:46%;transform:translate(-50%,-50%);padding:9px 16px;background:var(--night);border:1.5px solid rgba(255,248,238,.4);
+  font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){#ratingWord,#summary,#modal{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+  <div id="pad"></div>
+  <div id="hud">
+    <div class="run"><span id="runLabel"></span><span id="pips"><i></i><i></i><i></i><i></i><i></i></span></div>
+    <div class="tools">
+      <button id="btnLang" type="button" aria-label="Language"></button>
+      <button id="btnMute" type="button" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z"/><path id="muteWave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path id="muteX" d="M16 9.5l5 5m0-5l-5 5" style="display:none"/></svg></button>
+    </div>
+  </div>
+  <div id="cue"></div>
+  <div id="result" hidden><div id="ratingWord"></div><div id="missLine"><b id="missNum"></b><span data-i18n="unit"></span></div><div id="missText"></div></div>
+  <section id="summary" hidden>
+    <div class="rank"><span id="rankLetter"></span><div><h2 id="rankTitle"></h2><p id="rankQuip"></p></div></div>
+    <div class="big">
+      <div><span class="k" data-i18n="avg"></span><b id="sumAvg"></b></div>
+      <div><span class="k" data-i18n="total"></span><b id="sumTotal"></b></div>
+    </div>
+    <div id="sumRounds"></div>
+    <p id="sumMeta"></p>
+    <div class="btns"><button id="btnPoster" class="pri" type="button" data-i18n="btnPoster"></button><button id="btnAlt1" type="button"></button><button id="btnAlt2" type="button"></button></div>
+  </section>
+  <div id="modal" hidden>
+    <img id="posterImg" alt="">
+    <p data-i18n="posterHint"></p>
+    <div class="btns"><button id="btnShare" type="button" data-i18n="share"></button><button id="btnDl" type="button" data-i18n="download"></button><button id="btnCopy" type="button" data-i18n="copy"></button></div>
+    <button id="btnClose" type="button" aria-label="Close">×</button>
+  </div>
+  <div id="toast"></div>
+</div>
+
+<script type="module">
+// ==CORE-BEGIN==  (pure logic: no DOM, no audio — exercised by tests/tunnel.test.mjs)
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function dateSeed(d){d=d||new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+function dayBefore(n){const d=new Date(Math.floor(n/10000),Math.floor(n/100)%100-1,n%100);d.setDate(d.getDate()-1);return dateSeed(d)}
+function nextStreak(st,today){
+  if(st&&st.last===today)return st;
+  if(st&&st.last===dayBefore(today))return{last:today,count:st.count+1};
+  return{last:today,count:1};
+}
+function hashSeed(seed,salt){
+  let h=(seed^Math.imul(salt+1,0x9E3779B1))>>>0;
+  h=Math.imul(h^h>>>16,0x85EBCA6B)>>>0;h=Math.imul(h^h>>>13,0xC2B2AE35)>>>0;
+  return(h^h>>>16)>>>0;
+}
+
+const ROUNDS=5,KINDS=['steady','fast','long','accel','decel'];
+// One round, all in metres and seconds along a straight track. The nose starts just off-screen at x0 with speed v0
+// and constant acceleration a; a braking train never drops below vFloor, so it always reaches the far portal.
+// The numbers are derived from what the player experiences: tau = seconds from portal to mark, ratio = speed at mark / v0.
+function makeRound(i,rng){
+  const R=(a,b)=>a+(b-a)*rng();
+  const L=Math.round(R(320,400)/5)*5;
+  let fIn=R(.32,.36),fOut=R(.9,.94),fMark,tau,ratio=1;
+  if(i===0){fMark=R(.5,.72);tau=R(3.5,4.4)}
+  else if(i===1){fMark=R(.56,.74);tau=R(1.35,1.9)}
+  else if(i===2){fIn=R(.2,.24);fOut=R(.94,.96);fMark=R(.78,.88);tau=R(5.6,7.4)}
+  else if(i===3){fMark=R(.55,.74);tau=R(2.4,3.2);ratio=R(2.0,2.6)}
+  else{fMark=R(.5,.68);tau=R(2.8,3.8);ratio=R(.42,.55)}
+  const flip=rng()<.5,hill=rng();
+  const xIn=fIn*L,xOut=fOut*L,xMark=xIn+fMark*(xOut-xIn),x0=-.03*L,D=xMark-x0;
+  let v0,a=0;
+  if(ratio===1)v0=(xMark-xIn)/tau;
+  else{
+    const q=Math.sqrt(1+(ratio*ratio-1)*(xIn-x0)/D);          // speed at the portal / v0
+    v0=2*D*(ratio-q)/((ratio*ratio-1)*tau);a=v0*v0*(ratio*ratio-1)/(2*D);
+  }
+  return{kind:KINDS[i],L,xIn,xOut,xMark,x0,v0,a,vFloor:.3*v0,trainLen:.12*L,flip,hill};
+}
+function dailyRounds(seed){const rng=mulberry32(hashSeed(seed,31));return KINDS.map((k,i)=>makeRound(i,rng))}
+function floorTime(s){return s.a<0?(s.vFloor-s.v0)/s.a:Infinity}
+function posAt(s,t){
+  if(t<=0)return s.x0;
+  const tf=floorTime(s);
+  if(t<=tf)return s.x0+s.v0*t+.5*s.a*t*t;
+  return s.x0+s.v0*tf+.5*s.a*tf*tf+s.vFloor*(t-tf);
+}
+function speedAt(s,t){const tf=floorTime(s);return t<=0?s.v0:t<=tf?s.v0+s.a*t:s.vFloor}
+function timeAt(s,x){
+  const d=x-s.x0;if(d<=0)return 0;
+  if(s.a===0)return d/s.v0;
+  const tf=floorTime(s),df=tf===Infinity?Infinity:s.v0*tf+.5*s.a*tf*tf;
+  if(d<=df)return(-s.v0+Math.sqrt(s.v0*s.v0+2*s.a*d))/s.a;
+  return tf+(d-df)/s.vFloor;
+}
+function timings(s){const tIn=timeAt(s,s.xIn),tMark=timeAt(s,s.xMark),tOut=timeAt(s,s.xOut);return{tIn,tMark,tOut,hidden:tMark-tIn}}
+// tTap = seconds after dispatch, or null if the player never braked. miss > 0 = past the mark.
+// pct = miss as a share of the hidden distance (portal → mark), so short and long tunnels are judged alike.
+function judge(s,tTap){
+  const tOut=timeAt(s,s.xOut),hid=s.xMark-s.xIn;
+  if(tTap==null||!(tTap<tOut))return{ran:true,x:s.xOut,miss:s.xOut-s.xMark,hid,pct:100,score:0,rating:3};
+  const x=posAt(s,tTap),miss=x-s.xMark,pct=Math.min(100,Math.abs(miss)/hid*100);
+  return{ran:false,x,miss,hid,pct,score:scoreFromPct(pct),rating:ratingFromPct(pct)};
+}
+function scoreFromPct(p){return Math.max(0,Math.round(100*Math.exp(-p*.05)*10)/10)}
+function ratingFromPct(p){return p<=2?0:p<=6?1:p<=15?2:3}
+function rankFromAvg(p){return p<=2.5?0:p<=5.5?1:p<=10?2:p<=18?3:4}
+const RANKS=['SSS','S','A','B','C'];
+const RATINGS=['ON THE MARK','SMOOTH STOP','ROUGH STOP','WAY OFF'];
+function fmtMiss(m){const a=Math.abs(m);return a<.05?'0.0':(m>0?'+':'−')+a.toFixed(1)}
+// where the stop sits on a mark-centred ruler spanning ±half the hidden distance: −1 … +1
+function rulerPos(r){return r.ran?1:Math.max(-1,Math.min(1,r.miss/(r.hid*.5)))}
+
+function fmt(s,v){return s.replace(/\{(\w+)\}/g,(m,k)=>v&&k in v?v[k]:m)}
+function wrapText(measure,text,maxW){
+  const re=/[⺀-鿿豈-﫿＀-￯]|[^\s⺀-鿿豈-﫿＀-￯]+\s*|\s+/g;
+  const noStart='，。！？、；：”’）》」』…,.!?;:)',lines=[];let cur='',m;
+  while((m=re.exec(text))){
+    const tk=m[0];
+    if(cur&&measure(cur+tk.trimEnd())>maxW&&!(tk.length===1&&noStart.includes(tk))){lines.push(cur.trimEnd());cur=tk.trimStart()}
+    else cur+=tk;
+  }
+  if(cur.trim())lines.push(cur.trimEnd());
+  return lines;
+}
+
+const I18N={
+  en:{
+    langTag:'EN',title:'TUNNEL STOP',daily:'Today',practice:'Practice',unit:'m',metres:'{m} m',
+    cueStart:'Tap to dispatch',cueBrake:'Tap to brake on the yellow mark',
+    over:'past the mark',short:'short of the mark',exact:'dead on the mark',ran:'Ran the station',
+    avg:'Average miss',total:'Total score',attempt:'Attempt {n}',streak:'{n}-day streak',best:'Best {s}',
+    btnPoster:'Make result poster',btnPractice:'Practice new lines',btnRetry:'Drive today again',btnDaily:'Back to today',
+    posterHint:'Long-press the image to save or share',share:'Share',download:'Download',copy:'Copy result',copied:'Copied',
+    reportDaily:'Driver’s log #{d}',reportPractice:'Driver’s log, practice line',
+    taunt:'Same five tunnels for everyone today. Stop closer than me.',
+    shareText:'TUNNEL STOP #{d}: stopped {e} m off the mark on average, rank {r} “{t}”. Stop closer: {u}',
+    shareTextP:'TUNNEL STOP practice: stopped {e} m off the mark on average, rank {r} “{t}”. Your turn: {u}',
+    ranks:[
+      ['Bullet Train Driver','Your margin of error is thinner than the platform line.'],
+      ['Metro Veteran','A feel in the foot earned over two hundred stops a day.'],
+      ['Trainee Conductor','Passengers walk a few steps forward. No harm done.'],
+      ['Express, No Stops','This train terminates wherever it feels like.'],
+      ['Derailment Artist','Everyone at the far end of the tunnel saw you coming.']]
+  },
+  'zh-Hans':{
+    langTag:'简',title:'隧道盲停',daily:'今日',practice:'练习模式',unit:'米',metres:'{m} 米',
+    cueStart:'点一下发车',cueBrake:'进隧道后，点一下刹在黄线上',
+    over:'冲过了黄线',short:'还没到黄线',exact:'正好停在线上',ran:'冲出站了',
+    avg:'平均偏差',total:'总分',attempt:'第 {n} 次尝试',streak:'连续 {n} 天',best:'最高 {s}',
+    btnPoster:'生成战绩海报',btnPractice:'练习新线路',btnRetry:'重开今日',btnDaily:'回到今日挑战',
+    posterHint:'长按图片保存/转发',share:'分享',download:'下载图片',copy:'复制战绩文案',copied:'已复制',
+    reportDaily:'今日行车记录 #{d}',reportPractice:'练习行车记录',
+    taunt:'今天所有人同五条隧道，不服来开，停得比我准算你赢',
+    shareText:'【隧道盲停 #{d}】平均离黄线 {e} 米，段位 {r}「{t}」。不服来开：{u}',
+    shareTextP:'【隧道盲停 练习】平均离黄线 {e} 米，段位 {r}「{t}」。你也来开：{u}',
+    ranks:[
+      ['高铁司机','误差比站台上那条黄线还细'],
+      ['地铁老司机','每天两百站练出来的脚感'],
+      ['实习列车长','乘客往前走两步就到，问题不大'],
+      ['过站不停','本次列车的终点站：看心情'],
+      ['脱轨艺术家','隧道另一头的人都看见你冲出来了']]
+  },
+  'zh-Hant':{
+    langTag:'繁',title:'隧道盲停',daily:'今日',practice:'練習模式',unit:'米',metres:'{m} 米',
+    cueStart:'點一下發車',cueBrake:'進隧道後，點一下煞在黃線上',
+    over:'衝過了黃線',short:'還沒到黃線',exact:'正好停在線上',ran:'衝出站了',
+    avg:'平均偏差',total:'總分',attempt:'第 {n} 次嘗試',streak:'連續 {n} 天',best:'最高 {s}',
+    btnPoster:'產生戰績海報',btnPractice:'練習新路線',btnRetry:'重開今日',btnDaily:'回到今日挑戰',
+    posterHint:'長按圖片儲存/轉發',share:'分享',download:'下載圖片',copy:'複製戰績文案',copied:'已複製',
+    reportDaily:'今日行車紀錄 #{d}',reportPractice:'練習行車紀錄',
+    taunt:'今天所有人同五條隧道，不服來開，停得比我準算你贏',
+    shareText:'【隧道盲停 #{d}】平均離黃線 {e} 米，段位 {r}「{t}」。不服來開：{u}',
+    shareTextP:'【隧道盲停 練習】平均離黃線 {e} 米，段位 {r}「{t}」。你也來開：{u}',
+    ranks:[
+      ['高鐵司機','誤差比月台上那條黃線還細'],
+      ['捷運老司機','每天兩百站練出來的腳感'],
+      ['實習列車長','乘客往前走兩步就到，問題不大'],
+      ['過站不停','本次列車的終點站：看心情'],
+      ['出軌藝術家','隧道另一頭的人都看見你衝出來了']]
+  }
+};
+function pickLang(saved,langs){
+  if(saved&&I18N[saved])return saved;
+  for(const l of langs||[]){
+    const x=String(l).toLowerCase();
+    if(x.startsWith('zh'))return /hant|tw|hk|mo/.test(x)?'zh-Hant':'zh-Hans';
+    if(x.startsWith('en'))return'en';
+  }
+  return'en';
+}
+// ==CORE-END==
+
+/* ---------------- runtime ---------------- */
+const BRAND_URL='';                       // put your own site here, e.g. 'play.example.com/tunnel'
+const LS='tunnel.v1',HOLD=350,LIFT=900;
+const SKY=['#2B1436','#451C4C','#74295C','#B0445F','#DE6C5B','#F29A69','#F8C489'],NIGHT='#160B1D',HILL='#1D0E25',FAR1='#4B1F4F',FAR2='#2C1233',
+  WHITE='#FFF8EE',SOFT='#E9C9C0',YELLOW='#FFD21F',WARM='#FFD98A',BODY='#0D0612';
+const $=s=>document.querySelector(s);
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const easeOut=t=>1-Math.pow(1-t,3);
+const reduceMotion=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+let lang=pickLang(new URLSearchParams(location.search).get('lang')||lsGet('wg.lang'),navigator.languages||[navigator.language]);
+const t=(k,v)=>fmt(I18N[lang][k]??I18N.en[k]??k,v);
+function applyI18n(){
+  document.documentElement.lang=lang;
+  document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n)});
+  $('#btnLang').textContent=I18N[lang].langTag;
+}
+applyI18n();
+
+let save;try{save=JSON.parse(lsGet(LS)||'{}')||{}}catch(e){save={}}
+const persist=()=>lsSet(LS,JSON.stringify(save));
+const TODAY=dateSeed();
+
+/* ---------- audio: everything synthesised; every method is a no-op without Web Audio ---------- */
+const Snd=(()=>{
+  let ac=null,out=null,nb=null,muted=lsGet('wg.mute')==='1';
+  function unlock(){
+    if(!ac){
+      const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+      ac=new AC();out=ac.createGain();out.gain.value=muted?0:1;
+      const comp=ac.createDynamicsCompressor();out.connect(comp);comp.connect(ac.destination);
+      nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    }
+    if(ac.state==='suspended')try{ac.resume()}catch(e){}
+  }
+  function env(g,t0,a,peak,d){g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(peak,t0+a);g.gain.exponentialRampToValueAtTime(.0001,t0+a+d)}
+  function tone(f,dur,o={}){
+    if(!ac)return;const t0=ac.currentTime+(o.at||0),a=o.attack||.004,os=ac.createOscillator(),g=ac.createGain();
+    os.type=o.type||'sine';os.frequency.setValueAtTime(f,t0);if(o.to)os.frequency.exponentialRampToValueAtTime(o.to,t0+dur);
+    env(g,t0,a,o.vol||.2,dur);os.connect(g);g.connect(out);os.start(t0);os.stop(t0+a+dur+.05);
+  }
+  function noise(dur,o={}){
+    if(!ac)return;const t0=ac.currentTime+(o.at||0),a=o.attack||.002,s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();
+    s.buffer=nb;s.loop=true;fl.type=o.type||'bandpass';fl.frequency.setValueAtTime(o.f||1000,t0);
+    if(o.to)fl.frequency.exponentialRampToValueAtTime(o.to,t0+dur);fl.Q.value=o.q||1;
+    env(g,t0,a,o.vol||.2,dur);s.connect(fl);fl.connect(g);g.connect(out);s.start(t0,Math.random());s.stop(t0+a+dur+.05);
+  }
+  return{
+    unlock,
+    get muted(){return muted},
+    toggle(){muted=!muted;lsSet('wg.mute',muted?'1':'0');if(out)out.gain.value=muted?0:1;return muted},
+    whistle(){tone(932,.5,{vol:.12,type:'triangle',attack:.03});tone(1109,.5,{vol:.1,type:'triangle',attack:.03});noise(.5,{type:'bandpass',f:2400,q:3,vol:.04,attack:.03})},
+    // a rail joint: two wheelsets close together. Inside the tunnel the same sound arrives low-passed and quieter.
+    clack(muffled){
+      const o=muffled?{type:'lowpass',f:380,vol:.2}:{type:'bandpass',f:1700,q:1.4,vol:.2};
+      noise(.035,o);noise(.035,Object.assign({at:.075},o));
+      tone(muffled?70:95,.06,{vol:muffled?.14:.16,to:55});
+    },
+    brake(){noise(.55,{type:'bandpass',f:3200,to:1100,q:7,vol:.2,attack:.02});tone(2100,.45,{to:1300,vol:.05,type:'sawtooth',attack:.03});tone(80,.3,{to:45,vol:.25})},
+    lift(){noise(.7,{type:'lowpass',f:200,to:1400,vol:.16,attack:.1})},
+    horn(){tone(233,.8,{vol:.2,type:'sawtooth',attack:.04});tone(277,.8,{vol:.17,type:'sawtooth',attack:.04});noise(.9,{type:'highpass',f:1500,vol:.1,attack:.05})},
+    click(){tone(520,.05,{vol:.1,type:'triangle'})},
+    rating(i){
+      if(i===0)[523,659,784,1047,1319].forEach((f,k)=>tone(f,.3,{at:k*.07,vol:.17,type:'triangle'}));
+      else if(i===1)[523,784,1047].forEach((f,k)=>tone(f,.26,{at:k*.08,vol:.15,type:'triangle'}));
+      else if(i===2)tone(440,.3,{vol:.13,type:'triangle'});
+      else{tone(196,.3,{to:150,vol:.16,type:'sawtooth'});tone(185,.4,{at:.16,to:110,vol:.14,type:'sawtooth'})}
+    },
+    fanfare(rank){
+      const seq=[[392,523,659,784,1047,1319],[392,523,659,784,1047],[392,523,659,784],[330,392,494],[294,277,247]][rank];
+      seq.forEach((f,k)=>tone(f,.4,{at:k*.11,vol:.16,type:rank>3?'sawtooth':'triangle'}));
+    }
+  };
+})();
+
+/* ---------- stage ---------- */
+const app=$('#app'),cv=$('#cv'),g=cv.getContext('2d');
+let W=1,H=1,DPR=1;
+function resize(){
+  W=app.clientWidth;H=app.clientHeight;DPR=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+}
+addEventListener('resize',resize);resize();
+const fontSign=()=>lang==='zh-Hant'?'"Avenir Next","Gill Sans","Segoe UI","Helvetica Neue",Arial,"PingFang TC","Microsoft JhengHei","Noto Sans CJK TC",sans-serif'
+  :'"Avenir Next","Gill Sans","Segoe UI","Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
+
+const STARS=(()=>{const r=mulberry32(11),a=[];for(let i=0;i<34;i++)a.push([r(),r()*.34,.5+r()*1.1,.35+r()*.6]);return a})();
+// flat banded dusk: plum overhead down to apricot at the horizon, a low sun, a few early stars
+function drawSky(c,w,h,hor){
+  const e=[0,.24,.42,.57,.7,.81,.91,1];
+  for(let i=0;i<7;i++){c.fillStyle=SKY[i];c.fillRect(0,Math.floor(e[i]*hor),w,Math.ceil((e[i+1]-e[i])*hor)+1)}
+  for(const s of STARS){c.fillStyle=`rgba(255,248,238,${s[3]})`;c.beginPath();c.arc(s[0]*w,s[1]*hor,s[2]*w/400,0,7);c.fill()}
+  c.fillStyle='#FCE0AE';c.beginPath();c.arc(w*.74,hor,w*.15,Math.PI,0);c.fill();
+}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);c.lineTo(x+w,y+h);c.lineTo(x,y+h);c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath()}
+// nose at the origin, facing +x; the cars trail behind it
+function drawTrain(c,nx,ty,len,h,face){
+  c.save();c.translate(nx,ty);c.scale(face,1);
+  const n=4,gap=len*.025,cl=(len-gap*(n-1))/n;
+  for(let i=0;i<n;i++){
+    const x1=-i*(cl+gap),x0=x1-cl;
+    c.fillStyle=BODY;
+    if(i===0){c.beginPath();c.moveTo(x0,0);c.lineTo(x0,-h);c.lineTo(x1-cl*.5,-h);c.quadraticCurveTo(x1-cl*.08,-h*.92,x1,-h*.22);c.lineTo(x1,0);c.closePath();c.fill()}
+    else{rr(c,x0,-h,cl,h,h*.18);c.fill()}
+    c.fillStyle=WARM;
+    const wn=i===0?2:3;for(let k=0;k<wn;k++)c.fillRect(x0+cl*(.12+k*.27),-h*.74,cl*.17,h*.32);
+  }
+  c.fillStyle='#FFF6D2';c.beginPath();c.arc(-cl*.06,-h*.3,h*.11,0,7);c.fill();
+  c.restore();
+}
+function hillShape(c,xa,xb,ty,hh,ph,lift){
+  const n=30;c.beginPath();c.moveTo(xa,ty+7-lift);
+  for(let i=0;i<=n;i++){
+    const u=i/n,ed=Math.min(u,1-u)/.08,sh=ed>=1?1:.42+.58*Math.sin(ed*Math.PI/2);
+    c.lineTo(xa+(xb-xa)*u,ty-lift-hh*sh*(.8+.1*Math.sin(u*5.3+ph*6.283)+.1*Math.sin(u*11.7+ph*17)));
+  }
+  c.lineTo(xb,ty+7-lift);c.closePath();
+}
+// mark-centred ruler for one round: yellow tick = the mark, white dot = where the nose stopped (arrow = ran the station)
+function drawRuler(c,x,y,w,h,r){
+  const cx=x+w/2,base=y+h*.62,half=w/2-h*.45,px=cx+rulerPos(r)*half,lw=Math.max(1.5,h*.05);
+  c.lineCap='round';c.strokeStyle='rgba(255,248,238,.4)';c.lineWidth=lw;c.beginPath();c.moveTo(x+h*.2,base);c.lineTo(x+w-h*.2,base);
+  for(const f of[-1,-.5,.5,1]){c.moveTo(cx+f*half,base);c.lineTo(cx+f*half,base-h*.16)}c.stroke();
+  c.strokeStyle=WHITE;c.lineWidth=lw*1.6;c.beginPath();c.moveTo(cx,base);c.lineTo(px,base);c.stroke();
+  c.strokeStyle=YELLOW;c.lineWidth=lw*1.6;c.beginPath();c.moveTo(cx,base+h*.16);c.lineTo(cx,y+h*.12);c.stroke();
+  c.fillStyle=WHITE;
+  if(r.ran){c.beginPath();c.moveTo(px+h*.34,base);c.lineTo(px-h*.1,base-h*.26);c.lineTo(px-h*.1,base+h*.26);c.closePath();c.fill()}
+  else{c.beginPath();c.arc(px,base,h*.2,0,7);c.fill()}
+}
+
+/* ---------- state ---------- */
+let state='IDLE',run=null,round=null,resAt=0;
+function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),1300)}
+function cue(key){const el=$('#cue');if(key){el.textContent=t(key);el.dataset.key=key;el.classList.remove('off')}else{el.dataset.key='';el.classList.add('off')}}
+function missText(r){return r.ran?t('ran'):Math.abs(r.miss)<.05?t('exact'):t(r.miss>0?'over':'short')}
+function updateHud(){
+  if(!run)return;
+  $('#runLabel').textContent=run.mode==='daily'?`${t('daily')} #${run.seed}`:t('practice');
+  document.querySelectorAll('#pips i').forEach((el,k)=>{el.className=run.rounds[k]?'done':(k===run.idx&&state!=='SUMMARY'?'on':'')});
+  const c=$('#cue');if(c.dataset.key)c.textContent=t(c.dataset.key);
+  if(state==='RESULT'&&run.rounds[run.idx])$('#missText').textContent=missText(run.rounds[run.idx]);
+}
+function startRun(mode){
+  const seed=mode==='daily'?TODAY:(Math.random()*0x7fffffff)|0;
+  run={mode,seed,idx:0,rounds:[],specs:dailyRounds(seed)};
+  $('#summary').hidden=true;enterIdle();
+}
+function enterIdle(){
+  const spec=run.specs[run.idx];
+  round={spec,tm:timings(spec),t0:0,x:spec.x0,res:null,stopAt:0,joint:0,k:0,lifting:false};
+  state='IDLE';$('#result').hidden=true;cue('cueStart');updateHud();
+}
+function dispatch(ts){round.t0=ts;round.joint=Math.floor(round.spec.x0/(round.spec.L/26));state='RUN';cue('cueBrake');Snd.whistle()}
+function brake(ts){
+  const tt=(ts-round.t0)/1000;
+  if(tt<round.tm.tIn)return;                                  // the brake only arms once the nose is in the dark
+  const res=judge(round.spec,tt);
+  if(res.ran){runOut(ts);return}
+  round.res=res;round.x=res.x;round.stopAt=ts;state='STOP';cue(null);Snd.brake();
+  if(navigator.vibrate)try{navigator.vibrate(20)}catch(e){}
+}
+function runOut(now){round.res=judge(round.spec,null);round.stopAt=now;state='RAN';cue(null);Snd.horn()}
+function showResult(){
+  const r=round.res;run.rounds[run.idx]=r;state='RESULT';resAt=performance.now();
+  const w=$('#ratingWord');w.textContent=RATINGS[r.rating];w.style.animation='none';void w.offsetWidth;w.style.animation='';
+  $('#missNum').textContent=r.ran?'+'+r.miss.toFixed(1):fmtMiss(r.miss);$('#missText').textContent=missText(r);$('#result').hidden=false;
+  Snd.rating(r.rating);updateHud();
+}
+function nextStep(){
+  if(state!=='RESULT')return;Snd.click();
+  if(run.idx<ROUNDS-1){run.idx++;enterIdle()}else showSummary();
+}
+function onTap(ts){
+  if(state==='IDLE')dispatch(ts);
+  else if(state==='RUN')brake(ts);
+  else if(state==='RESULT'&&performance.now()-resAt>600)nextStep();
+}
+
+/* ---------- summary / persistence ---------- */
+function summaryData(){
+  const rs=run.rounds,avg=rs.reduce((s,r)=>s+Math.abs(r.miss),0)/rs.length,pct=rs.reduce((s,r)=>s+r.pct,0)/rs.length;
+  return{avg,pct,total:Math.round(rs.reduce((s,r)=>s+r.score,0)*10)/10,rank:rankFromAvg(pct)};
+}
+function showSummary(){
+  state='SUMMARY';const s=summaryData();run.sum=s;$('#result').hidden=true;cue(null);
+  if(run.mode==='daily'){
+    const d=save.day&&save.day.date===TODAY?save.day:{date:TODAY,attempts:0,best:null};
+    d.attempts++;if(!d.best||s.pct<d.best.pct)d.best={avg:s.avg,pct:s.pct,total:s.total};
+    save.day=d;save.streak=nextStreak(save.streak,TODAY);run.attempt=d.attempts;
+  }
+  if(!save.best||s.total>save.best.total)save.best={avg:s.avg,pct:s.pct,total:s.total};
+  persist();
+  const box=$('#sumRounds');box.innerHTML='';run.rows=[];
+  run.rounds.forEach(r=>{
+    const row=document.createElement('div'),c=document.createElement('canvas'),sp=document.createElement('span');
+    row.className='row';c.width=560;c.height=70;drawRuler(c.getContext('2d'),0,0,560,70,r);
+    row.append(c,sp);box.append(row);run.rows.push({r,sp});
+  });
+  renderSummary();$('#summary').hidden=false;updateHud();Snd.fanfare(s.rank);
+}
+const rowText=r=>t('metres',{m:r.ran?'+'+r.miss.toFixed(1):fmtMiss(r.miss)});
+function renderSummary(){
+  if(!run||!run.sum)return;const s=run.sum,rk=I18N[lang].ranks[s.rank];
+  $('#rankLetter').textContent=RANKS[s.rank];$('#rankTitle').textContent=rk[0];$('#rankQuip').textContent=rk[1];
+  $('#sumAvg').textContent=t('metres',{m:'±'+s.avg.toFixed(1)});$('#sumTotal').textContent=s.total.toFixed(1);
+  (run.rows||[]).forEach(o=>{o.sp.textContent=rowText(o.r)});
+  const m=[];
+  if(run.mode==='daily'){m.push(t('attempt',{n:run.attempt}));if(save.streak)m.push(t('streak',{n:save.streak.count}))}
+  if(save.best)m.push(t('best',{s:save.best.total.toFixed(1)}));
+  $('#sumMeta').textContent=m.join('   ');
+  $('#btnAlt1').textContent=t('btnPractice');
+  $('#btnAlt2').textContent=run.mode==='daily'?t('btnRetry'):t('btnDaily');
+}
+
+/* ---------- poster ---------- */
+function siteUrl(){return BRAND_URL||(/^https?:$/.test(location.protocol)?location.host+location.pathname.replace(/index\.html$/,''):'')}
+function drawPoster(){
+  const PW=1080,PH=1440,c=document.createElement('canvas');c.width=PW;c.height=PH;const p=c.getContext('2d'),s=run.sum,F=fontSign(),rk=I18N[lang].ranks[s.rank];
+  drawSky(p,PW,PH,1250);
+  p.fillStyle=FAR1;p.beginPath();p.moveTo(0,1250);[[0,1180],[170,1140],[330,1195],[520,1130],[720,1200],[900,1150],[1080,1185],[1080,1250]].forEach(q=>p.lineTo(q[0],q[1]));p.closePath();p.fill();
+  p.fillStyle=NIGHT;p.fillRect(0,1250,PW,PH-1250);
+  drawTrain(p,620,1250,330,56,1);
+  p.fillStyle=HILL;hillShape(p,560,1200,1250,112,.3,0);p.fill();
+  p.strokeStyle=YELLOW;p.lineWidth=6;p.beginPath();p.moveTo(900,1262);p.lineTo(900,1128);p.stroke();
+  p.fillStyle=YELLOW;p.beginPath();p.moveTo(900,1112);p.lineTo(916,1128);p.lineTo(900,1144);p.lineTo(884,1128);p.closePath();p.fill();
+  const text=(str,x,y,font,col,align,maxW)=>{p.font=font;p.fillStyle=col;p.textAlign=align||'left';p.textBaseline='alphabetic';if(maxW)p.fillText(str,x,y,maxW);else p.fillText(str,x,y)};
+  text(t('title'),64,150,`800 96px ${F}`,WHITE,'left',PW-128);
+  text(run.mode==='daily'?t('reportDaily',{d:run.seed}):t('reportPractice'),64,210,`600 36px ${F}`,SOFT,'left',PW-128);
+  p.fillStyle=YELLOW;p.fillRect(64,236,PW-128,6);
+  text(t('avg'),64,300,`600 36px ${F}`,SOFT);
+  const big='±'+s.avg.toFixed(1);text(big,56,520,`800 250px ${F}`,YELLOW,'left',760);
+  const bw=Math.min(760,p.measureText(big).width);text(t('unit'),56+bw+24,520,`800 100px ${F}`,WHITE);
+  text(RANKS[s.rank],64,712,`800 180px ${F}`,WHITE);const rw=p.measureText(RANKS[s.rank]).width,tx=64+rw+36,tw=PW-64-tx;
+  text(rk[0],tx,634,`800 60px ${F}`,WHITE,'left',tw);
+  p.font=`500 34px ${F}`;wrapText(q=>p.measureText(q).width,rk[1],tw).slice(0,2).forEach((l,i)=>text(l,tx,684+i*44,`500 34px ${F}`,WHITE));
+  p.fillStyle='rgba(18,8,24,.86)';p.fillRect(64,752,PW-128,348);                   // departure-board panel for the five stops
+  run.rounds.forEach((r,i)=>{
+    const y=764+i*66;drawRuler(p,88,y,650,60,r);
+    text(rowText(r),PW-92,y+46,`700 38px ${F}`,r.ran?YELLOW:WHITE,'right',230);
+  });
+  const meta=[t('total')+' '+s.total.toFixed(1)+' / 500'];
+  if(run.mode==='daily'){meta.push(t('attempt',{n:run.attempt}));if(save.streak)meta.push(t('streak',{n:save.streak.count}))}
+  text(meta.join('     '),64,1318,`600 30px ${F}`,SOFT,'left',PW-128);
+  p.font=`700 38px ${F}`;wrapText(q=>p.measureText(q).width,t('taunt'),PW-128).slice(0,1).forEach(l=>text(l,64,1372,`700 38px ${F}`,WHITE,'left',PW-128));
+  text(siteUrl()||t('title'),64,1418,`600 28px ${F}`,YELLOW,'left',PW-128);
+  return c;
+}
+function shareText(){
+  const s=run.sum,rk=I18N[lang].ranks[s.rank];
+  return t(run.mode==='daily'?'shareText':'shareTextP',{d:run.seed,e:s.avg.toFixed(1),r:RANKS[s.rank],t:rk[0],u:siteUrl()||location.href});
+}
+let posterCanvas=null;
+function openPoster(){posterCanvas=drawPoster();$('#posterImg').src=posterCanvas.toDataURL('image/png');$('#modal').hidden=false;$('#btnShare').hidden=!navigator.share}
+async function copyText(str){
+  try{await navigator.clipboard.writeText(str)}
+  catch(e){const ta=document.createElement('textarea');ta.value=str;ta.style.cssText='position:fixed;opacity:0';document.body.append(ta);ta.select();try{document.execCommand('copy')}catch(_){}ta.remove()}
+  toast(t('copied'));
+}
+
+/* ---------- input ---------- */
+const stamp=e=>{                                            // the event's own time when it is on the performance.now() timeline
+  const n=performance.now(),s=e&&e.timeStamp;
+  return typeof s==='number'&&s>0&&Math.abs(s-n)<500?s:n;
+};
+$('#pad').addEventListener('pointerdown',e=>{Snd.unlock();onTap(stamp(e))});
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'){$('#modal').hidden=true;return}
+  if((e.key===' '||e.key==='Enter')&&!e.repeat&&$('#modal').hidden&&state!=='SUMMARY'){if(e.preventDefault)e.preventDefault();Snd.unlock();onTap(stamp(e))}
+});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('contextmenu',e=>{if(e.target.id!=='posterImg')e.preventDefault()});
+
+$('#btnLang').onclick=()=>{Snd.unlock();Snd.click();const order=['en','zh-Hans','zh-Hant'];lang=order[(order.indexOf(lang)+1)%3];lsSet('wg.lang',lang);applyI18n();updateHud();renderSummary();if(!$('#modal').hidden)openPoster()};
+function syncMute(){$('#muteWave').style.display=Snd.muted?'none':'';$('#muteX').style.display=Snd.muted?'':'none'}
+$('#btnMute').onclick=()=>{Snd.unlock();Snd.toggle();syncMute();Snd.click()};syncMute();
+$('#btnPoster').onclick=()=>{Snd.click();openPoster()};
+$('#btnAlt1').onclick=()=>{Snd.click();startRun('practice')};
+$('#btnAlt2').onclick=()=>{Snd.click();startRun('daily')};
+$('#btnClose').onclick=()=>{$('#modal').hidden=true};
+$('#btnCopy').onclick=()=>copyText(shareText());
+$('#btnDl').onclick=()=>{const a=document.createElement('a');a.download=`tunnel-stop-${run.seed}.png`;a.href=$('#posterImg').src;document.body.append(a);a.click();a.remove()};
+$('#btnShare').onclick=()=>{
+  if(!posterCanvas)return;
+  posterCanvas.toBlob(async b=>{
+    const f=new File([b],'tunnel-stop.png',{type:'image/png'}),data={text:shareText()};
+    try{if(navigator.canShare&&navigator.canShare({files:[f]}))data.files=[f];await navigator.share(data)}catch(e){}
+  },'image/png');
+};
+
+/* ---------- loop: the train's position is a pure function of time since dispatch ---------- */
+function update(now){
+  const s=round.spec;
+  if(state==='RUN'||state==='RAN'){
+    const tt=(now-round.t0)/1000;round.x=posAt(s,tt);
+    const j=Math.floor(round.x/(s.L/26));
+    if(j>round.joint){round.joint=j;if(round.x<s.L*1.05)Snd.clack(round.x>s.xIn&&round.x<s.xOut)}
+    if(state==='RUN'&&tt>=round.tm.tOut)runOut(now);
+    else if(state==='RAN'&&(round.x>s.L+s.trainLen*1.2||now-round.stopAt>1600))showResult();
+  }else if(state==='STOP'){
+    const e=now-round.stopAt;
+    if(e>=HOLD&&!round.lifting){round.lifting=true;Snd.lift()}
+    round.k=reduceMotion?(e>=HOLD?1:0):clamp((e-HOLD)/LIFT,0,1);
+    if(e>=HOLD+LIFT)showResult();
+  }else if(state==='RESULT'){
+    if(!round.res.ran)round.k=1;
+    if(now-resAt>7000)nextStep();
+  }
+}
+function draw(){
+  const s=round.spec,S=W/s.L,ty=Math.round(H*.66),sx=x=>s.flip?W-x*S:x*S,face=s.flip?-1:1;
+  const tl=s.trainLen*S,ch=Math.max(7,tl*.19),hh=H*.17,k=easeOut(round.k),res=round.res;
+  g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,W,H);
+  drawSky(g,W,H,ty);
+  // the reveal zooms in on the gap between the yellow mark and the nose
+  let z=1;
+  if(res&&!res.ran&&k>0){
+    const zt=clamp(W*.4/(Math.abs(res.miss)*S+16),1,6);z=1+(zt-1)*k;
+    const mid=(sx(s.xMark)+sx(res.x))/2;
+    g.translate(mid+(W/2-mid)*k,ty);g.scale(z,z);g.translate(-mid,-ty);
+  }
+  const lw=1/z;
+  // far ridges
+  g.fillStyle=FAR1;g.beginPath();g.moveTo(-W,ty);
+  for(let i=0;i<=12;i++){const u=i/12;g.lineTo(-W*.5+u*W*2,ty-H*(.045+.035*Math.sin(u*9+s.hill*20)+.02*Math.sin(u*23+s.hill*7)))}
+  g.lineTo(W*2,ty);g.closePath();g.fill();
+  g.fillStyle=FAR2;g.beginPath();g.moveTo(-W,ty);
+  for(let i=0;i<=12;i++){const u=i/12;g.lineTo(-W*.5+u*W*2,ty-H*(.02+.018*Math.sin(u*13+s.hill*31)))}
+  g.lineTo(W*2,ty);g.closePath();g.fill();
+  // line-side poles out in the open: a fixed spacing to read the speed against
+  g.strokeStyle=NIGHT;g.lineWidth=1.6*lw;g.beginPath();
+  for(let i=0;i<=11;i++){
+    const x=(i+.5)*s.L/11;if(x>s.xIn-s.L*.02&&x<s.xOut+s.L*.02)continue;
+    const px=sx(x);g.moveTo(px,ty);g.lineTo(px,ty-ch*3.4);g.moveTo(px-ch*.6,ty-ch*3);g.lineTo(px+ch*.6,ty-ch*3);
+  }
+  g.stroke();
+  // ground, rail and sleepers
+  g.fillStyle=NIGHT;g.fillRect(-W,ty,W*3,H);
+  g.fillStyle='rgba(248,196,137,.3)';for(let i=0;i<=64;i++){const px=sx(i*s.L/64);g.fillRect(px-1,ty+3,2,4)}
+  g.fillStyle='rgba(248,196,137,.55)';g.fillRect(-W,ty,W*3,1.2);
+  // the bore itself, only seen once the hill lifts
+  const xa=Math.min(sx(s.xIn),sx(s.xOut)),xb=Math.max(sx(s.xIn),sx(s.xOut));
+  if(k>0){
+    g.fillStyle='#0A0510';g.fillRect(xa,ty-ch*2.5,xb-xa,ch*2.5);
+    g.fillStyle='rgba(255,217,138,.7)';for(let i=1;i<14;i++)g.fillRect(xa+(xb-xa)*i/14-1,ty-ch*2.3,2,2);
+  }
+  drawTrain(g,sx(round.x),ty,tl,ch,face);
+  // the hill hides everything between the portals; on reveal it lifts clear
+  const lift=k*hh*.95;
+  g.fillStyle=HILL;hillShape(g,xa,xb,ty,hh,s.hill,lift);g.fill();
+  g.strokeStyle='rgba(248,196,137,.55)';g.lineWidth=2*lw;g.beginPath();
+  g.moveTo(xa,ty+6-lift);g.lineTo(xa,ty-hh*.33-lift);g.moveTo(xb,ty+6-lift);g.lineTo(xb,ty-hh*.33-lift);g.stroke();
+  // the stop mark: a signal-yellow mast planted in front of the hill
+  const mx=sx(s.xMark),top=ty-(hh*1.22+(ch*3.2-hh*1.22)*k),d=9*lw+2*(1-lw);   // tall over the hill, short once zoomed in
+  g.strokeStyle=YELLOW;g.lineWidth=2.4*lw;g.beginPath();g.moveTo(mx,ty+9*lw);g.lineTo(mx,top);g.stroke();
+  g.fillStyle=YELLOW;g.beginPath();g.moveTo(mx,top-d);g.lineTo(mx+d,top);g.lineTo(mx,top+d);g.lineTo(mx-d,top);g.closePath();g.fill();
+  if(res&&!res.ran&&k>0){
+    const nx=sx(res.x),by=ty+15*lw;
+    g.globalAlpha=k;g.strokeStyle=WHITE;g.lineWidth=2*lw;g.beginPath();
+    g.moveTo(nx,ty-ch*2.2);g.lineTo(nx,by+5*lw);g.moveTo(nx,by);g.lineTo(mx,by);g.moveTo(mx,by-5*lw);g.lineTo(mx,by+5*lw);g.stroke();g.globalAlpha=1;
+  }
+}
+function frame(){
+  requestAnimationFrame(frame);
+  const now=performance.now();
+  if(round){update(now);if(state!=='SUMMARY')draw()}
+}
+requestAnimationFrame(frame);
+startRun('daily');
+</script>
+</body>
+</html>
