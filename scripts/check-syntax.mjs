@@ -1,10 +1,14 @@
 // "Build" step for single-file games: every inline <script> must parse, and each page must stay self-contained.
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, readdirSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const pages = ['index.html', 'split/index.html', 'pottery/index.html'];
+// the hub plus every game folder (any top-level directory holding an index.html)
+const root = new URL('../', import.meta.url);
+const pages = ['index.html', ...readdirSync(root, { withFileTypes: true })
+  .filter(d => d.isDirectory() && !d.name.startsWith('.') && d.name !== 'node_modules' && existsSync(new URL(d.name + '/index.html', root)))
+  .map(d => d.name + '/index.html').sort()];
 const dir = mkdtempSync(join(tmpdir(), 'webgame-'));
 let bad = 0;
 for (const page of pages) {

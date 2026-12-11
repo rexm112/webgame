@@ -3,68 +3,162 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0B0D12">
-<title>SPLIT 50/50 · 3S POTTERY</title>
+<meta name="theme-color" content="#E9ECEE">
+<meta name="description" content="Seven tiny games that measure your instincts. One challenge a day, the same for everyone.">
+<title>BY FEEL</title>
 <style>
+:root{--ground:#E9ECEE;--ink:#101418;--soft:#5A646E;--rule:#101418;
+  --sans:"Avenir Next Condensed","DIN Alternate","Bahnschrift","Roboto Condensed","Arial Narrow","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace}
+html[lang="zh-Hant"]{--sans:"Avenir Next Condensed","DIN Alternate","Bahnschrift","Roboto Condensed","Arial Narrow","PingFang TC","Microsoft JhengHei","Noto Sans CJK TC",sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#05060a}
-body{display:flex;justify-content:center}
-#app{position:relative;width:min(100vw,480px);height:100%;height:100dvh;overflow:hidden;background:#F4F1EA}
-a{position:absolute;left:0;right:0;display:flex;flex-direction:column;justify-content:center;padding:0 28px;text-decoration:none}
-a:focus-visible{outline:3px solid #00F0FF;outline-offset:-6px}
-#split{top:0;height:56%;background:#0B0D12;color:#ECE8DC;clip-path:polygon(0 0,100% 0,100% 80%,0 100%);padding-bottom:8%;
-  font-family:"Avenir Next Condensed","DIN Alternate","Bahnschrift","Roboto Condensed","Arial Narrow","PingFang SC","Microsoft YaHei",sans-serif;
-  background-image:linear-gradient(rgba(140,170,210,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(140,170,210,.07) 1px,transparent 1px);background-size:32px 32px}
-#split h2{margin:0;font-size:clamp(58px,19vw,88px);font-weight:800;font-style:italic;line-height:.92;color:#E5C158;letter-spacing:.01em}
-#split p{margin:14px 0 0;font-size:19px;letter-spacing:.08em}
-#cut{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 0 6px rgba(0,240,255,.9))}
-#cut line{stroke:#00F0FF;stroke-width:2}
-#pottery{bottom:0;height:54%;color:#1C1917;padding-top:14%;
-  font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Songti SC","STSong","Noto Serif CJK SC","SimSun",serif}
-html[lang="zh-Hant"] #pottery{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Songti TC","Noto Serif CJK TC","PMingLiU",serif}
-#pottery h2{margin:0;font-size:clamp(44px,13.5vw,64px);font-weight:700;line-height:1.05;letter-spacing:.04em}
-#pottery p{margin:14px 0 0;font-size:18px;letter-spacing:.06em;color:#57504a}
-#seal{position:absolute;right:26px;bottom:calc(30px + env(safe-area-inset-bottom));width:84px;height:84px;border-radius:50%;background:#B91C1C;color:#F4F1EA;
-  display:grid;place-items:center;font-family:"Didot","Bodoni 72",Georgia,serif;font-size:34px;transform:rotate(-10deg);box-shadow:inset 0 0 0 4px #B91C1C,inset 0 0 0 6px #F4F1EA}
-#lang{position:absolute;right:16px;top:calc(14px + env(safe-area-inset-top));width:38px;height:38px;border:1px solid rgba(140,170,210,.3);border-radius:50%;
-  background:rgba(11,13,18,.6);color:#ECE8DC;font:inherit;font-size:13px;cursor:pointer;z-index:2}
+html{background:var(--ground);color:var(--ink);font-family:var(--sans);-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px calc(40px + env(safe-area-inset-bottom))}
+
+/* a ruler runs across the top: the whole site is about measuring a guess */
+.ruler{height:34px;border-bottom:2px solid var(--rule);
+  background:
+    repeating-linear-gradient(90deg,var(--rule) 0 2px,transparent 2px 80px) 0 100%/100% 22px no-repeat,
+    repeating-linear-gradient(90deg,var(--rule) 0 1px,transparent 1px 8px) 0 100%/100% 9px no-repeat}
+header{position:relative;padding:calc(26px + env(safe-area-inset-top)) 0 30px}
+h1{margin:0;font-size:clamp(72px,24vw,168px);font-weight:800;font-style:italic;line-height:.86;letter-spacing:-.01em}
+.lede{margin:20px 0 0;max-width:30em;font-size:clamp(18px,4.6vw,23px);line-height:1.45;color:var(--soft)}
+.issue{margin:18px 0 0;font-family:var(--mono);font-size:15px}
+.issue b{font-weight:600;margin-right:10px}
+#lang{position:absolute;right:0;top:calc(22px + env(safe-area-inset-top));width:42px;height:42px;border:2px solid var(--ink);border-radius:50%;
+  background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+#lang:focus-visible,.game:focus-visible{outline:3px solid #2456ff;outline-offset:3px}
+
+#games{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:720px){#games{grid-template-columns:1fr 1fr;gap:18px}}
+/* each game is a ticket in its own colours: stub with the emblem, perforation, then the name */
+.game{position:relative;display:grid;grid-template-columns:104px 1fr;min-height:132px;text-decoration:none;
+  background:var(--bg);color:var(--fg);transition:transform .16s ease-out}
+.game:active{transform:scale(.985)}
+@media(hover:hover){.game:hover{transform:translateY(-3px)}}
+.stub{display:grid;place-items:center;border-right:2px dashed var(--perf)}
+.stub svg{width:64px;height:64px}
+.body{padding:20px 44px 20px 20px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.game h2{margin:0;font-size:clamp(26px,7.2vw,34px);font-weight:800;line-height:1.05;letter-spacing:.01em}
+.game p{margin:8px 0 0;font-size:16px;line-height:1.4;opacity:.82}
+.done{position:absolute;right:14px;top:14px;width:24px;height:24px;border-radius:50%;background:var(--ac);display:none;place-items:center}
+.done svg{width:14px;height:14px;stroke:var(--bg);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.game.played .done{display:grid}
+footer{margin-top:34px;padding-top:16px;border-top:2px solid var(--rule);font-size:15px;line-height:1.5;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){.game{transition:none}}
 </style>
 </head>
 <body>
-<div id="app">
-  <a id="pottery" href="pottery/"><h2 data-i18n="pTitle"></h2><p data-i18n="pRule"></p><span id="seal">3s</span></a>
-  <a id="split" href="split/"><h2>SPLIT<br>50/50</h2><p data-i18n="sRule"></p></a>
-  <svg id="cut" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="-2" y1="56.22" x2="102" y2="44.58" vector-effect="non-scaling-stroke"/></svg>
-  <button id="lang" type="button" aria-label="Language"></button>
+<div class="ruler" aria-hidden="true"></div>
+<div class="wrap">
+  <header>
+    <button id="lang" type="button" aria-label="Language"></button>
+    <h1 id="title"></h1>
+    <p class="lede" id="lede"></p>
+    <p class="issue"><b id="issueNo"></b><span id="issueDone"></span></p>
+  </header>
+  <main id="games"></main>
+  <footer id="foot"></footer>
 </div>
 <script>
+// ==CORE-BEGIN==  (data only — checked by tests/hub.test.mjs)
+const GAMES=[
+  {id:'split',   key:'split5050.v1', bg:'#0B0D12',fg:'#E5C158',ac:'#00F0FF'},
+  {id:'pottery', key:'pottery3s.v1', bg:'#F4F1EA',fg:'#1C1917',ac:'#B91C1C'},
+  {id:'balance', key:'balance.v1',   bg:'#736C63',fg:'#F4F0E8',ac:'#E5372A'},
+  {id:'pour',    key:'pour.v1',      bg:'#0E2A23',fg:'#F2E9D5',ac:'#F2A33A'},
+  {id:'beat',    key:'beat.v1',      bg:'#EE4B2B',fg:'#16110E',ac:'#F7F0DF'},
+  {id:'papercut',key:'papercut.v1',  bg:'#1A0E0A',fg:'#F3E3C8',ac:'#D9281C'},
+  {id:'marbles', key:'marbles.v1',   bg:'#CFE9F8',fg:'#14254F',ac:'#FF4F8B'}
+];
 const I18N={
-  en:{tag:'EN',sRule:'One swipe. Two equal halves.',pTitle:'3S POTTERY',pRule:'Look for 3 seconds. Throw it from memory.'},
-  'zh-Hans':{tag:'简',sRule:'一刀下去，刚好对半',pTitle:'三秒盲拉坯',pRule:'看 3 秒，凭记忆捏出来'},
-  'zh-Hant':{tag:'繁',sRule:'一刀下去，剛好對半',pTitle:'三秒盲拉坯',pRule:'看 3 秒，憑記憶捏出來'}
+  en:{tag:'EN',title:'BY FEEL',lede:'Seven tiny games that measure your instincts. One challenge a day, the same for everyone.',
+    done:'{n} of {m} played today',foot:'New challenges at midnight, your time. Scores stay on this device.',
+    games:{
+      split:['SPLIT 50/50','One swipe. Two equal halves.'],
+      pottery:['3S POTTERY','Look for 3 seconds. Throw it from memory.'],
+      balance:['BALANCE POINT','Find the one spot where it balances.'],
+      pour:['POUR BY FEEL','Hold to pour. Stop at the exact amount, no markings.'],
+      beat:['HUMAN METRONOME','Four beats in, then keep time in silence.'],
+      papercut:['SNIP & UNFOLD','Look for 3 seconds, cut the folded paper, unfold.'],
+      marbles:['COUNT IN 3','Three seconds with the jar. How many?']}},
+  'zh-Hans':{tag:'简',title:'凭感觉',lede:'七个测直觉的小游戏。每天一题，所有人都一样。',
+    done:'今日已玩 {n} / {m}',foot:'每天零点换题。成绩只保存在这台设备上。',
+    games:{
+      split:['一刀平分','一刀下去，刚好对半'],
+      pottery:['三秒盲拉坯','看 3 秒，凭记忆捏出来'],
+      balance:['一指禅','找到那个能托住它的点'],
+      pour:['凭感觉倒水','按住倒，松手停，没有刻度'],
+      beat:['人类节拍器','听 4 拍，然后在安静里接着打'],
+      papercut:['一剪成花','看 3 秒，剪折好的纸，展开见真章'],
+      marbles:['三秒数豆','看 3 秒，猜罐子里有多少颗']}},
+  'zh-Hant':{tag:'繁',title:'憑感覺',lede:'七個測直覺的小遊戲。每天一題，所有人都一樣。',
+    done:'今日已玩 {n} / {m}',foot:'每天零點換題。成績只儲存在這台裝置上。',
+    games:{
+      split:['一刀平分','一刀下去，剛好對半'],
+      pottery:['三秒盲拉坯','看 3 秒，憑記憶捏出來'],
+      balance:['一指禪','找到那個能托住它的點'],
+      pour:['憑感覺倒水','按住倒，鬆手停，沒有刻度'],
+      beat:['人類節拍器','聽 4 拍，然後在安靜裡接著打'],
+      papercut:['一剪成花','看 3 秒，剪摺好的紙，展開見真章'],
+      marbles:['三秒數豆','看 3 秒，猜罐子裡有多少顆']}}
+};
+function pickLang(saved,langs){
+  if(saved&&I18N[saved])return saved;
+  for(const l of langs||[]){
+    const x=String(l).toLowerCase();
+    if(x.startsWith('zh'))return /hant|tw|hk|mo/.test(x)?'zh-Hant':'zh-Hans';
+    if(x.startsWith('en'))return'en';
+  }
+  return'en';
+}
+function dateSeed(d){d=d||new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+// every game keeps {day:{date, ...}} in its own save; "played" = today's record holds at least one result
+function playedToday(raw,today){
+  let s;try{s=JSON.parse(raw||'null')}catch(e){return false}
+  const d=s&&s.day;if(!d||d.date!==today)return false;
+  if(Array.isArray(d.scores))return d.scores.length>0;
+  if(Array.isArray(d.rounds))return d.rounds.length>0;
+  return (d.attempts|0)>0||d.best!=null||d.done===true;
+}
+// ==CORE-END==
+
+const GLYPH={
+  split:'<circle cx="32" cy="32" r="21" fill="var(--fg)"/><line x1="4" y1="46" x2="60" y2="18" stroke="var(--ac)" stroke-width="3.5" stroke-linecap="round"/>',
+  pottery:'<path d="M24 7h16c0 6-4 8-4 13 0 7 11 10 11 22 0 9-6 14-15 14s-15-5-15-14c0-12 11-15 11-22 0-5-4-7-4-13z" fill="var(--fg)"/><circle cx="50" cy="14" r="6" fill="var(--ac)"/>',
+  balance:'<path d="M9 25c0-11 15-17 28-13s18 7 16 15-13 8-24 8-20-1-20-10z" fill="var(--fg)"/><path d="M29 36l5 22h-10z" fill="var(--ac)"/>',
+  pour:'<path d="M21 30h22l-2 23H23z" fill="var(--ac)"/><path d="M17 9h30l-4 46H21z" fill="none" stroke="var(--fg)" stroke-width="3.5" stroke-linejoin="round"/>',
+  beat:'<g fill="var(--fg)"><circle cx="9" cy="22" r="6"/><circle cx="24" cy="22" r="6"/><circle cx="39" cy="22" r="6"/><circle cx="54" cy="22" r="6"/></g><g stroke="var(--ac)" stroke-width="3" stroke-linecap="round"><path d="M6 40v12M13 40v12M21 40v12M28 40v12M36 40v12M43 40v12M51 40v12M58 40v12"/></g>',
+  papercut:'<g transform="translate(32 32)" fill="var(--ac)">'+[0,45,90,135,180,225,270,315].map(a=>`<path transform="rotate(${a})" d="M0-6c6-6 7-16 0-23c-7 7-6 17 0 23z"/>`).join('')+'<circle r="4.5" fill="var(--fg)"/></g>',
+  marbles:'<path d="M17 14h30v36a6 6 0 0 1-6 6H23a6 6 0 0 1-6-6z" fill="none" stroke="var(--fg)" stroke-width="3.5"/><path d="M14 9h36" stroke="var(--fg)" stroke-width="4" stroke-linecap="round"/><g><circle cx="25" cy="47" r="5" fill="var(--ac)"/><circle cx="36" cy="48" r="5" fill="var(--fg)"/><circle cx="30" cy="38" r="5" fill="var(--fg)"/><circle cx="40" cy="38" r="5" fill="var(--ac)"/><circle cx="24" cy="29" r="5" fill="var(--fg)"/><circle cx="35" cy="28" r="5" fill="var(--ac)"/></g>'
 };
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
-let lang=new URLSearchParams(location.search).get('lang')||get('wg.lang');
-if(!I18N[lang]){
-  lang='en';
-  for(const l of navigator.languages||[navigator.language||'en']){
-    const x=l.toLowerCase();
-    if(x.startsWith('zh')){lang=/hant|tw|hk|mo/.test(x)?'zh-Hant':'zh-Hans';break}
-    if(x.startsWith('en'))break;
-  }
+const $=id=>document.getElementById(id),TODAY=dateSeed();
+let lang=pickLang(new URLSearchParams(location.search).get('lang')||get('wg.lang'),navigator.languages||[navigator.language]);
+function render(){
+  const L=I18N[lang],suffix=location.protocol==='file:'?'index.html':'';
+  document.documentElement.lang=lang;document.title=L.title;
+  $('title').textContent=L.title;$('lede').textContent=L.lede;$('foot').textContent=L.foot;$('lang').textContent=L.tag;
+  let n=0;
+  $('games').innerHTML=GAMES.map(g=>{
+    const played=playedToday(get(g.key),TODAY);if(played)n++;
+    const perf=g.fg+'55';
+    return `<a class="game${played?' played':''}" href="${g.id}/${suffix}" style="--bg:${g.bg};--fg:${g.fg};--ac:${g.ac};--perf:${perf}">
+      <div class="stub"><svg viewBox="0 0 64 64" aria-hidden="true">${GLYPH[g.id]}</svg></div>
+      <div class="body"><h2>${L.games[g.id][0]}</h2><p>${L.games[g.id][1]}</p></div>
+      <div class="done"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 5"/></svg></div></a>`;
+  }).join('');
+  $('issueNo').textContent='#'+TODAY;
+  $('issueDone').textContent=n?L.done.replace('{n}',n).replace('{m}',GAMES.length):'';
 }
-function apply(){
-  document.documentElement.lang=lang;
-  document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=I18N[lang][el.dataset.i18n]});
-  document.getElementById('lang').textContent=I18N[lang].tag;
-  for(const a of document.querySelectorAll('a'))a.href=a.id+'/'+(location.protocol==='file:'?'index.html':'');
-}
-document.getElementById('lang').onclick=()=>{
+$('lang').onclick=()=>{
   const o=['en','zh-Hans','zh-Hant'];lang=o[(o.indexOf(lang)+1)%3];
   try{localStorage.setItem('wg.lang',lang)}catch(e){}
-  apply();
+  render();
 };
-apply();
+addEventListener('pageshow',render);          // coming back from a game refreshes the ticks
+render();
 </script>
 </body>
 </html>

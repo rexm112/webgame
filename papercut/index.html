@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1A0E0A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>SNIP &amp; UNFOLD</title>
+<style>
+:root{
+  --lacquer:#1A0E0A;--walnut:#2A1610;--red:#D9281C;--gold:#F0C24B;--bone:#F3E3C8;--dim:#B39A82;--rule:rgba(243,227,200,.22);
+  --sans:"Avenir Next","Futura","Trebuchet MS","Segoe UI",system-ui,"Kaiti SC","STKaiti","KaiTi","PingFang SC","Microsoft YaHei",sans-serif;
+}
+html[lang="zh-Hant"]{--sans:"Avenir Next","Futura","Trebuchet MS","Segoe UI",system-ui,"Kaiti TC","BiauKai","DFKai-SB","PingFang TC","Microsoft JhengHei",sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{position:fixed;inset:0;display:flex;justify-content:center;color:var(--bone);font-family:var(--sans);font-weight:700;background:#0d0705}
+#app{position:relative;width:min(100vw,480px);height:100%;height:100dvh;overflow:hidden;
+  background:radial-gradient(70% 46% at 50% 40%,#8a3d12 0%,#4a2010 38%,rgba(26,14,10,0) 78%),
+             repeating-linear-gradient(92deg,rgba(255,200,150,.025) 0 2px,transparent 2px 9px),var(--lacquer)}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#touch{position:absolute;inset:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+#hud{position:absolute;z-index:3;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;
+  padding:calc(14px + env(safe-area-inset-top)) 16px 0;pointer-events:none}
+.run{display:flex;flex-direction:column;gap:8px;font-size:16px;letter-spacing:.06em}
+#dots{display:flex;gap:7px;align-items:center}
+#dots i{width:10px;height:10px;transform:rotate(45deg);border:1.5px solid var(--dim)}
+#dots i.done{background:var(--red);border-color:var(--red)}
+#dots i.now{border-color:var(--bone)}
+.tools{display:flex;gap:8px;pointer-events:auto}
+.tools button{width:38px;height:38px;border:1px solid var(--rule);border-radius:50%;font-size:14px;
+  display:grid;place-items:center;background:rgba(26,14,10,.6)}
+.tools svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+#clock{position:absolute;left:50%;top:calc(62px + env(safe-area-inset-top));width:80px;height:80px;margin-left:-40px;pointer-events:none}
+#clock svg{width:100%;height:100%;transform:rotate(-90deg)}
+#clock circle{fill:none;stroke-width:4}
+#clock .bg{stroke:rgba(243,227,200,.16)}
+#clockArc{stroke:var(--bone);stroke-linecap:round;stroke-dasharray:213.63;stroke-dashoffset:0}
+#clockNum{position:absolute;inset:0;display:grid;place-items:center;font-size:32px}
+#clock.small #clockNum{font-size:22px}
+#clock.hot #clockArc{stroke:#ff6a3c}#clock.hot #clockNum{color:#ff8a62}
+#cue{position:absolute;left:0;right:0;top:calc(150px + env(safe-area-inset-top));text-align:center;font-size:19px;letter-spacing:.12em;
+  pointer-events:none;transition:opacity .4s}
+#cue.off{opacity:0}
+#ring{position:absolute;left:0;top:0;border:1.5px solid rgba(243,227,200,.9);border-radius:50%;pointer-events:none;visibility:hidden;will-change:transform}
+#cutBar{position:absolute;right:16px;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+#btnDone{height:54px;padding:0 22px;background:var(--red);color:var(--bone);font-size:18px;letter-spacing:.06em}
+#btnReset{height:36px;padding:0 14px;border:1px solid var(--rule);font-size:14px;color:var(--dim);background:rgba(26,14,10,.55)}
+.tag{position:absolute;left:0;top:0;transform:translate(-50%,-50%);font-size:15px;letter-spacing:.16em;color:var(--dim);white-space:nowrap;
+  pointer-events:none;visibility:hidden}
+
+#ready{position:absolute;left:0;right:0;bottom:0;padding:80px 24px calc(34px + env(safe-area-inset-bottom));text-align:center;
+  background:linear-gradient(180deg,transparent,rgba(13,7,5,.9) 36%)}
+#ready h1{margin:0;font-size:clamp(40px,12.5vw,56px);letter-spacing:.08em;line-height:1.1}
+#ready p{margin:12px 0 24px;font-size:17px;letter-spacing:.04em;color:var(--dim);font-weight:400}
+#btnStart{width:100%;height:58px;background:var(--red);color:var(--bone);font-size:20px;letter-spacing:.12em}
+#readyDone{margin:14px 0 0;font-size:15px;color:var(--dim);font-weight:400}
+
+#card{position:absolute;left:0;right:0;bottom:0;background:var(--walnut);border-top:2px solid var(--red);
+  padding:18px 20px calc(18px + env(safe-area-inset-bottom));animation:up .45s cubic-bezier(.2,.9,.3,1) both;
+  box-shadow:0 -18px 50px rgba(0,0,0,.5)}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+#scoreNum{font-size:clamp(56px,17vw,76px);line-height:.9;color:var(--gold);letter-spacing:-.01em}
+#scoreNum small{font-size:.42em;margin-left:2px}
+#tier{font-size:19px;background:var(--red);color:var(--bone);padding:7px 12px 6px;letter-spacing:.1em;transform:rotate(-4deg);opacity:0;white-space:nowrap}
+#tier.on{opacity:1;animation:stamp .32s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes stamp{from{transform:rotate(-4deg) scale(2.4);opacity:0}to{transform:rotate(-4deg) scale(1);opacity:1}}
+.mid{margin-top:12px;padding-top:12px;border-top:1px solid var(--rule)}
+#pieceName{margin:0;font-size:20px;line-height:1.25}
+#quip{margin:6px 0 0;font-size:15px;line-height:1.5;color:var(--dim);font-weight:400;min-height:3em}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}
+.acts button{height:48px;border:1px solid var(--rule);font-size:15px;letter-spacing:.03em;padding:0 8px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acts button.pri{grid-column:1/-1;height:54px;background:var(--red);border-color:var(--red);font-size:17px;letter-spacing:.06em}
+.acts button:active,#btnDone:active,#btnStart:active{transform:translateY(1px)}
+
+#modal{position:absolute;z-index:5;inset:0;background:rgba(8,4,3,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));gap:12px;animation:fade .25s both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+#posterImg{max-width:100%;max-height:calc(100% - 150px);aspect-ratio:3/4;box-shadow:0 18px 60px rgba(0,0,0,.6);
+  -webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto;touch-action:auto;pointer-events:auto}
+#modal p{margin:0;font-size:14px;color:var(--dim);font-weight:400}
+#modal .acts{width:100%;grid-template-columns:repeat(3,1fr);margin:0}
+#modal .acts button{height:46px;font-size:14px}
+#btnClose{position:absolute;right:14px;top:calc(12px + env(safe-area-inset-top));width:38px;height:38px;font-size:26px;line-height:1;
+  border:1px solid var(--rule);border-radius:50%;background:rgba(26,14,10,.7)}
+#toast{position:absolute;z-index:7;left:50%;top:46%;transform:translate(-50%,-50%);padding:9px 16px;background:rgba(13,7,5,.9);
+  border:1px solid var(--rule);font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){#card,#modal,#tier.on{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+  <div id="touch"></div>
+  <div id="ring"></div>
+  <div class="tag" id="tagL" data-i18n="official"></div><div class="tag" id="tagR" data-i18n="mine"></div>
+  <div id="hud">
+    <div class="run"><span id="runLabel"></span><span id="dots"><i></i><i></i><i></i></span></div>
+    <div class="tools">
+      <button id="btnLang" type="button" aria-label="Language"></button>
+      <button id="btnMute" type="button" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z"/><path id="muteWave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path id="muteX" d="M16 9.5l5 5m0-5l-5 5" style="display:none"/></svg></button>
+    </div>
+  </div>
+  <div id="clock" hidden><svg viewBox="0 0 80 80"><circle class="bg" cx="40" cy="40" r="34"/><circle id="clockArc" cx="40" cy="40" r="34"/></svg><b id="clockNum"></b></div>
+  <div id="cue" class="off"></div>
+  <div id="cutBar" hidden><button id="btnReset" type="button" data-i18n="reset"></button><button id="btnDone" type="button" data-i18n="done"></button></div>
+  <section id="ready" hidden>
+    <h1 data-i18n="title"></h1>
+    <p data-i18n="rule"></p>
+    <button id="btnStart" type="button"></button>
+    <div id="readyDone"></div>
+  </section>
+  <section id="card" hidden>
+    <div class="top"><span id="scoreNum"></span><span id="tier"></span></div>
+    <div class="mid"><h2 id="pieceName"></h2><p id="quip"></p></div>
+    <div class="acts"><button id="btnPoster" class="pri" type="button" data-i18n="btnPoster"></button><button id="btnColor" type="button"></button><button id="btnNext" type="button"></button></div>
+  </section>
+  <div id="modal" hidden>
+    <img id="posterImg" alt="">
+    <p data-i18n="posterHint"></p>
+    <div class="acts"><button id="btnShare" type="button" data-i18n="share"></button><button id="btnDl" type="button" data-i18n="download"></button><button id="btnCopy" type="button" data-i18n="copy"></button></div>
+    <button id="btnClose" type="button" aria-label="Close">×</button>
+  </div>
+  <div id="toast"></div>
+</div>
+
+<script type="module">
+// ==CORE-BEGIN==  (pure logic: no DOM, no canvas — exercised by tests/papercut.test.mjs)
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function dateSeed(d){d=d||new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+function dayBefore(n){const d=new Date(Math.floor(n/10000),Math.floor(n/100)%100-1,n%100);d.setDate(d.getDate()-1);return dateSeed(d)}
+function nextStreak(st,today){
+  if(st&&st.last===today)return st;
+  if(st&&st.last===dayBefore(today))return{last:today,count:st.count+1};
+  return{last:today,count:1};
+}
+function hashSeed(seed,salt){
+  let h=(seed^Math.imul(salt+1,0x9E3779B1))>>>0;
+  h=Math.imul(h^h>>>16,0x85EBCA6B)>>>0;h=Math.imul(h^h>>>13,0xC2B2AE35)>>>0;
+  return(h^h>>>16)>>>0;
+}
+
+// The square sheet [-1,1]² is folded three times into the wedge 0 ≤ y ≤ x ≤ 1 (apex = centre of the sheet,
+// y = 0 and y = x are fold edges, x = 1 is the open rim). The wedge is a G×G boolean grid; cell (i,j) is paper only if j ≤ i.
+const G=128,CELLS=G*G,SECTOR_N=G*(G+1)/2,BRUSH_R=.05;
+function sectorMask(){const m=new Uint8Array(CELLS);for(let j=0;j<G;j++)for(let i=j;i<G;i++)m[j*G+i]=1;return m}
+function paperCount(m){let n=0;for(let j=0;j<G;j++)for(let i=j;i<G;i++)n+=m[j*G+i];return n}
+// read a cell through the folds: neighbours across a fold edge are the mirror image, beyond the rim there is nothing
+function wget(m,i,j){if(i<0)i=-1-i;if(j<0)j=-1-j;if(i>=G||j>=G)return 0;return j>i?m[i*G+j]:m[j*G+i]}
+// any point of the unfolded sheet → the wedge cell it was cut from (all 8 dihedral images agree)
+function unfoldAt(m,X,Y){
+  const ax=Math.abs(X),ay=Math.abs(Y),x=ax>ay?ax:ay,y=ax>ay?ay:ax;
+  if(x>=1)return 0;
+  return m[Math.floor(y*G)*G+Math.floor(x*G)];
+}
+
+const P_DISC=0,P_TRI=1,P_CAPS=2,P_HALF=3,P_PETAL=4,P_ZIG=5;
+function primHit(p,x,y){
+  switch(p.t){
+    case 0:{const dx=x-p.x,dy=y-p.y;return dx*dx+dy*dy<=p.r*p.r}
+    case 1:{
+      const d1=(x-p.x1)*(p.y0-p.y1)-(p.x0-p.x1)*(y-p.y1),d2=(x-p.x2)*(p.y1-p.y2)-(p.x1-p.x2)*(y-p.y2),d3=(x-p.x0)*(p.y2-p.y0)-(p.x2-p.x0)*(y-p.y0);
+      return!((d1<0||d2<0||d3<0)&&(d1>0||d2>0||d3>0));
+    }
+    case 2:{
+      const dx=p.x1-p.x0,dy=p.y1-p.y0,l2=dx*dx+dy*dy;let t=l2>0?((x-p.x0)*dx+(y-p.y0)*dy)/l2:0;t=t<0?0:t>1?1:t;
+      const ex=x-p.x0-dx*t,ey=y-p.y0-dy*t;return ex*ex+ey*ey<=p.w*p.w;
+    }
+    case 3:return p.a*x+p.b*y>p.c;
+    case 4:{const dx=x-p.x,dy=y-p.y;return dx*dx+dy*dy>p.r*p.r&&p.nx*x+p.ny*y>p.d}
+    default:{const u=y*p.freq+p.ph;return x>p.base+p.amp*Math.abs(2*(u-Math.floor(u+.5)))}
+  }
+}
+function rasterize(cuts){
+  const m=sectorMask();
+  for(let j=0;j<G;j++)for(let i=j;i<G;i++){
+    const x=(i+.5)/G,y=(j+.5)/G;
+    out:for(const c of cuts)for(const p of c.prims)if(primHit(p,x,y)){m[j*G+i]=0;break out}
+  }
+  return m;
+}
+function erode(m){
+  const o=new Uint8Array(CELLS);
+  for(let j=0;j<G;j++)for(let i=j;i<G;i++){
+    if(!m[j*G+i])continue;let keep=1;
+    for(let dj=-1;dj<=1&&keep;dj++)for(let di=-1;di<=1;di++)if(!wget(m,i+di,j+dj)){keep=0;break}
+    o[j*G+i]=keep;
+  }
+  return o;
+}
+// does the unfolded sheet stay in one piece? → one connected wedge region that reaches both fold edges
+function sheetHolds(m){
+  const seen=new Uint8Array(CELLS),stack=[];let parts=0,a=false,b=false;
+  for(let j=0;j<G;j++)for(let i=j;i<G;i++){
+    const k0=j*G+i;if(!m[k0]||seen[k0])continue;
+    if(++parts>1)return false;
+    seen[k0]=1;stack.push(k0);
+    while(stack.length){
+      const k=stack.pop(),ci=k%G,cj=(k-ci)/G;
+      if(cj===0)a=true;if(ci===cj)b=true;
+      if(ci+1<G&&m[k+1]&&!seen[k+1]){seen[k+1]=1;stack.push(k+1)}
+      if(ci-1>=cj&&m[k-1]&&!seen[k-1]){seen[k-1]=1;stack.push(k-1)}
+      if(cj+1<=ci&&m[k+G]&&!seen[k+G]){seen[k+G]=1;stack.push(k+G)}
+      if(cj-1>=0&&m[k-G]&&!seen[k-G]){seen[k-G]=1;stack.push(k-G)}
+    }
+  }
+  return parts===1&&a&&b;
+}
+function validTarget(m){
+  const left=paperCount(m)/SECTOR_N;
+  return left>=.35&&left<=.85&&sheetHolds(m)&&sheetHolds(erode(erode(m)));
+}
+
+// seeded patterns: rim shaping + centre cut + notches on the two fold edges
+function makeTarget(tier,rng){
+  const R=(a,b)=>a+(b-a)*rng(),pick=a=>a[Math.floor(rng()*a.length)%a.length],S=.7071;
+  const rimCut=kind=>{
+    if(kind==='round')return[{t:P_PETAL,x:0,y:0,r:R(.9,.97),nx:1,ny:0,d:0}];
+    if(kind==='scallop'){const d0=R(.5,.62),r=R(.98,1.05)-d0;return[{t:P_PETAL,x:.9239*d0,y:.3827*d0,r,nx:.9239,ny:.3827,d:d0}]}
+    if(kind==='star'){
+      if(rng()<.5){const q=R(.5,.68);return[{t:P_HALF,a:q,b:1-q,c:q}]}
+      const q=R(.55,.75);return[{t:P_HALF,a:1,b:q-1,c:q}];
+    }
+    return[{t:P_ZIG,base:R(.84,.88),amp:R(.09,.11),freq:pick([2,3]),ph:pick([0,.5])}];
+  };
+  const tipCut=kind=>{
+    if(kind==='disc')return[{t:P_DISC,x:0,y:0,r:R(.13,.2)}];
+    if(kind==='square')return[{t:P_HALF,a:-1,b:0,c:-R(.12,.18)}];
+    return[{t:P_HALF,a:-1,b:-1,c:-R(.17,.26)}];
+  };
+  const notch=(kind,edge,pos,k)=>{
+    const f=edge===0?{cx:pos,cy:0,ex:1,ey:0,nx:0,ny:1}:{cx:pos*S,cy:pos*S,ex:S,ey:S,nx:S,ny:-S};
+    const at=(u,v)=>[f.cx+f.ex*u+f.nx*v,f.cy+f.ey*u+f.ny*v],room=pos*S;
+    if(kind==='disc')return[{t:P_DISC,x:f.cx,y:f.cy,r:Math.min(R(.085,.13)*k,room*.5)}];
+    if(kind==='tri'){
+      const b=R(.075,.12)*k,h=Math.min(R(.13,.2)*k,room*.55),[x0,y0]=at(-b,0),[x1,y1]=at(b,0),[x2,y2]=at(0,h);
+      return[{t:P_TRI,x0,y0,x1,y1,x2,y2}];
+    }
+    if(kind==='heart'){
+      const r=Math.min(R(.06,.08)*k,room*.27),dir=rng()<.5?-1:1,[cx,cy]=at(0,.8*r),[x0,y0]=at(0,0),[x1,y1]=at(dir*2.3*r,0),[x2,y2]=at(dir*.6*r,1.6*r);
+      return[{t:P_DISC,x:cx,y:cy,r},{t:P_TRI,x0,y0,x1,y1,x2,y2}];
+    }
+    const l=Math.min(R(.16,.26),room*.6),[x0,y0]=at(0,0),[x1,y1]=at(pick([-.4,0,.4])*l,l);
+    return[{t:P_CAPS,x0,y0,x1,y1,w:R(.05,.06)}];
+  };
+  for(let attempt=0;attempt<120;attempt++){
+    const cuts=[];let rim,kinds;
+    if(tier===0){rim=pick(['round','scallop','star']);kinds=[pick(['disc','tri'])]}
+    else if(tier===1){rim=pick(['round','scallop','star','zig']);kinds=[pick(['disc','tri','heart'])];if(rng()<.5)kinds.push(pick(['disc','tri']))}
+    else{rim=pick(['scallop','star','zig']);kinds=[pick(['heart','slot']),pick(['tri','disc','heart'])];if(rng()<.5)kinds.push(pick(['tri','slot','disc']))}
+    cuts.push({kind:'rim',prims:rimCut(rim)});
+    if(tier>0)cuts.push({kind:'tip',prims:tipCut(pick(['disc','square','diamond']))});
+    let edge=rng()<.5?0:1;
+    for(const kd of kinds){
+      const pos=edge===0?R(.36,.8):R(.46,1.02);
+      cuts.push({kind:'notch',motif:kd,prims:notch(kd,edge,pos,tier===0?1.15:tier===2?.92:1)});
+      edge=1-edge;
+    }
+    // every cut must matter on its own and stay clear of the others (at least two cells of paper between them)
+    const own=cuts.map(()=>0),id=new Int8Array(CELLS).fill(-1),m=sectorMask();let clash=false;
+    for(let j=0;j<G&&!clash;j++)for(let i=j;i<G;i++){
+      const x=(i+.5)/G,y=(j+.5)/G;let n=0,last=-1;
+      cuts.forEach((c,ci)=>{if(c.prims.some(p=>primHit(p,x,y))){n++;own[ci]++;last=ci}});
+      if(n>1){clash=true;break}
+      if(n){m[j*G+i]=0;id[j*G+i]=last}
+    }
+    for(let j=0;j<G&&!clash;j++)for(let i=j;i<G&&!clash;i++){
+      const v=id[j*G+i];if(v<0)continue;
+      for(let dj=0;dj<=2&&!clash;dj++)for(let di=-2;di<=2;di++){
+        const ii=i+di,jj=j+dj;if(ii<jj||ii>=G||jj>=G)continue;
+        const w=id[jj*G+ii];if(w>=0&&w!==v){clash=true;break}
+      }
+    }
+    if(clash||cuts.some((c,ci)=>own[ci]<SECTOR_N*.012))continue;
+    if(!validTarget(m)||cutTerritories(m).areas.length!==cuts.length)continue;   // one sturdy sheet, each cut in one piece
+    const order=['heart','slot','tri','disc'],motif=order.find(o=>kinds.includes(o));
+    return{tier,rim,motif,cuts,mask:m,left:paperCount(m)/SECTOR_N};
+  }
+  const cuts=[{kind:'rim',prims:[{t:P_PETAL,x:0,y:0,r:.94,nx:1,ny:0,d:0}]},{kind:'notch',motif:'disc',prims:[{t:P_DISC,x:.6,y:0,r:.12}]}],m=rasterize(cuts);
+  return{tier,rim:'round',motif:'disc',cuts,mask:m,left:paperCount(m)/SECTOR_N};
+}
+function dailyPieces(seed){return[0,1,2].map(tier=>makeTarget(tier,mulberry32(hashSeed(seed,31+tier))))}
+function randomPiece(rng){return makeTarget(Math.floor(rng()*3)%3,rng)}
+
+// scissors: everything within r of the swept segment is removed (exact segment distance → no gaps at any speed)
+function brushStroke(m,x0,y0,x1,y1,r){
+  const i0=Math.max(0,Math.floor((Math.min(x0,x1)-r)*G)),i1=Math.min(G-1,Math.floor((Math.max(x0,x1)+r)*G));
+  const j0=Math.max(0,Math.floor((Math.min(y0,y1)-r)*G)),j1=Math.min(G-1,Math.floor((Math.max(y0,y1)+r)*G));
+  const dx=x1-x0,dy=y1-y0,l2=dx*dx+dy*dy,r2=r*r;let n=0;
+  for(let j=j0;j<=j1;j++)for(let i=Math.max(i0,j);i<=i1;i++){
+    const k=j*G+i;if(!m[k])continue;
+    const cx=(i+.5)/G,cy=(j+.5)/G;let t=l2>0?((cx-x0)*dx+(cy-y0)*dy)/l2:0;t=t<0?0:t>1?1:t;
+    const ex=cx-x0-dx*t,ey=cy-y0-dy*t;
+    if(ex*ex+ey*ey<=r2){m[k]=0;n++}
+  }
+  return n;
+}
+
+// likeness 0..99.9. Every separate cut of the sample (rim, centre, each notch) is judged on its own, so a
+// forgotten small hole costs about as much as a forgotten rim: the sheet is split into the territory nearest
+// each sample cut, and what the player removed there is compared with that cut (intersection over union).
+// Paper left standing must also agree, so an untouched sheet and confetti both score nothing.
+// Cells within one cell of the sample's cut line are not judged either way.
+const LIKE_AREA=.3,LIKE_PAPER=.5,LIKE_MEAN=.5;
+function cutBand(t){
+  const b=new Uint8Array(CELLS);
+  for(let j=0;j<G;j++)for(let i=j;i<G;i++){
+    const v=t[j*G+i];
+    look:for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){
+      if(i+di>=G)continue;
+      if(wget(t,i+di,j+dj)!==v){b[j*G+i]=1;break look}
+    }
+  }
+  return b;
+}
+// label the sample's separate cuts, then grow each label over the paper nearest to it
+function cutTerritories(t){
+  const lab=new Int16Array(CELLS).fill(-1),areas=[],queue=[];
+  const nb=(k,f)=>{const i=k%G,j=(k-i)/G;if(i+1<G)f(k+1);if(i-1>=j)f(k-1);if(j+1<=i)f(k+G);if(j-1>=0)f(k-G)};
+  for(let j=0;j<G;j++)for(let i=j;i<G;i++){
+    const k0=j*G+i;if(t[k0]||lab[k0]!==-1)continue;
+    const id=areas.length,cells=[k0];lab[k0]=id;
+    for(let h=0;h<cells.length;h++)nb(cells[h],k=>{if(!t[k]&&lab[k]===-1){lab[k]=id;cells.push(k)}});
+    if(cells.length<SECTOR_N*.003){for(const k of cells)lab[k]=-2;continue}   // a stray speck is nobody's cut
+    areas.push(cells.length);for(const k of cells)queue.push(k);
+  }
+  const own=Int16Array.from(lab);
+  for(let h=0;h<queue.length;h++){const id=lab[queue[h]];nb(queue[h],k=>{if(lab[k]===-1){lab[k]=id;queue.push(k)}})}
+  return{own,near:lab,areas};
+}
+function likeness(user,target){
+  const b=cutBand(target),{own,near,areas}=cutTerritories(target),n=areas.length;
+  if(!n)return 0;
+  const inter=new Float64Array(n),uni=new Float64Array(n);let pI=0,pU=0;
+  for(let j=0;j<G;j++)for(let i=j;i<G;i++){
+    const k=j*G+i;if(b[k]||own[k]===-2)continue;
+    const a=target[k],u=user[k],c=near[k];
+    if(a&&u)pI++;if(a||u)pU++;
+    if(c<0)continue;
+    if(!a&&!u)inter[c]++;if(!a||!u)uni[c]++;
+  }
+  let sum=0,wsum=0;
+  // power mean below 1: one cut left out drags the whole piece down more than its share of the area
+  for(let c=0;c<n;c++){const w=Math.pow(areas[c],LIKE_AREA);wsum+=w;sum+=w*Math.pow(uni[c]?inter[c]/uni[c]:0,LIKE_MEAN)}
+  const v=Math.pow(sum/wsum,1/LIKE_MEAN)*Math.pow(pU?pI/pU:0,LIKE_PAPER);
+  return Math.min(99.9,Math.max(0,Math.round(v*1000)/10));
+}
+function tierFromScore(s){return s>=92?0:s>=80?1:s>=60?2:s>=35?3:4}
+// soft field for drawing: 3×3 binomial blur read through the folds
+function blurCell(m,i,j){
+  return(4*wget(m,i,j)+2*(wget(m,i-1,j)+wget(m,i+1,j)+wget(m,i,j-1)+wget(m,i,j+1))
+    +wget(m,i-1,j-1)+wget(m,i+1,j-1)+wget(m,i-1,j+1)+wget(m,i+1,j+1))/16;
+}
+
+function fmt(s,v){return s.replace(/\{(\w+)\}/g,(m,k)=>v&&k in v?v[k]:m)}
+function wrapText(measure,text,maxW){
+  const re=/[⺀-鿿豈-﫿＀-￯]|[^\s⺀-鿿豈-﫿＀-￯]+\s*|\s+/g;
+  const noStart='，。！？、；：”’）》」』…,.!?;:)',lines=[];let cur='',m;
+  while((m=re.exec(text))){
+    const tk=m[0];
+    if(cur&&measure(cur+tk.trimEnd())>maxW&&!(tk.length===1&&noStart.includes(tk))){lines.push(cur.trimEnd());cur=tk.trimStart()}
+    else cur+=tk;
+  }
+  if(cur.trim())lines.push(cur.trimEnd());
+  return lines;
+}
+
+const I18N={
+  en:{
+    langTag:'EN',title:'SNIP & UNFOLD',rule:'Look for 3 seconds, cut the folded paper, unfold.',
+    start:'Show me the pattern',startPractice:'Practice a random pattern',
+    daily:'No. {d}',practice:'Practice',memorize:'Remember the pattern',cutHint:'Drag to cut paper away',
+    done:'Unfold it',reset:'New sheet',official:'Sample',mine:'My cut',
+    btnPoster:'Make side-by-side poster',btnColor:'Paper: {c}',btnNext:'Next pattern',btnPractice:'Practice a random pattern',
+    today:'Today {s}',streak:'{n}-day streak',
+    posterHint:'Long-press the image to save or share',share:'Share',download:'Download',copy:'Copy result',copied:'Copied',
+    posterHead:'Blind paper-cut appraisal No. {d}',posterHeadP:'Blind paper-cut appraisal, practice round',
+    likeness:'likeness',paperLabel:'Paper: {c}',brk:'{x}',
+    challenge:'Three seconds to look, one folded sheet to cut. Can you get closer?',
+    shareText:'SNIP & UNFOLD No. {d}: I cut “{n}” from a 3-second memory. {s}% likeness, graded “{t}”. Can you get closer? {u}',
+    colors:['Vermilion','Indigo','Gold on black','Jade','White on red'],
+    rims:{round:'Roundel',scallop:'Rosette',star:'Star',zig:'Cogwheel'},
+    motifs:{disc:'Pearl',tri:'Diamond',heart:'Heart',slot:'Lattice'},
+    officialName:'{m} {r}',
+    myNames:['{o}, certified','{o}, classroom copy','Possibly a {o}','Self-declared {o}','Unidentified scraps'],
+    tiers:['Heritage Master','Craft Class Star','Kindergarten Senior','Abstract School','Paper Shredder'],
+    quips:[
+      'Those scissors are on the national payroll. Straight onto the heritage list.',
+      'The teacher pins this one dead centre on the classroom wall.',
+      'Symmetrical, yes. Acquainted with the sample, no.',
+      'Mondrian wants to call the police. Grandma wants her scissors back.',
+      'Congratulations, you invented a very wasteful kind of confetti.']
+  },
+  'zh-Hans':{
+    langTag:'简',title:'一剪成花',rule:'看 3 秒，剪折好的纸，展开见真章',
+    start:'开始看样板',startPractice:'练习随机花样',
+    daily:'第 {d} 期',practice:'练习模式',memorize:'记住这朵花',cutHint:'手指划过的地方会被剪掉',
+    done:'剪好了，展开',reset:'换张纸',official:'官方样板',mine:'我的手艺',
+    btnPoster:'生成卖家秀/买家秀海报',btnColor:'纸色：{c}',btnNext:'挑战下一张',btnPractice:'练习随机花样',
+    today:'今日 {s}',streak:'连续 {n} 天',
+    posterHint:'长按图片保存/转发',share:'分享',download:'下载图片',copy:'复制战绩文案',copied:'已复制',
+    posterHead:'第 {d} 期盲剪窗花鉴定',posterHeadP:'盲剪窗花鉴定 · 练习场',
+    likeness:'还原度',paperLabel:'纸色：{c}',brk:'【{x}】',
+    challenge:'看 3 秒、剪一张，你能剪得比我像吗？',
+    shareText:'【一剪成花 第 {d} 期】我凭 3 秒记忆剪出「{n}」，还原度 {s}%，定级【{t}】。你能剪得比我像吗？{u}',
+    colors:['朱砂红','靛青','黑底金箔','翡翠绿','红底白'],
+    rims:{round:'团花',scallop:'莲瓣',star:'星芒',zig:'齿轮'},
+    motifs:{disc:'连珠',tri:'菱纹',heart:'同心',slot:'窗棂'},
+    officialName:'{m}{r}',
+    myNames:['{o}（真品）','仿{o}','疑似{o}','自称{o}','不明纸屑'],
+    tiers:['非遗传人','手工课代表','幼儿园大班水平','抽象派','碎纸机'],
+    quips:[
+      '这把剪刀是有编制的，建议直接进非遗名录',
+      '老师会把这张贴在教室后墙最中间',
+      '对称是对称了，就是和样板不太熟',
+      '蒙德里安看了想报警，奶奶看了想收走剪刀',
+      '恭喜，你发明了一种很费纸的撒花方式']
+  },
+  'zh-Hant':{
+    langTag:'繁',title:'一剪成花',rule:'看 3 秒，剪摺好的紙，展開見真章',
+    start:'開始看樣板',startPractice:'練習隨機花樣',
+    daily:'第 {d} 期',practice:'練習模式',memorize:'記住這朵花',cutHint:'手指劃過的地方會被剪掉',
+    done:'剪好了，展開',reset:'換張紙',official:'官方樣板',mine:'我的手藝',
+    btnPoster:'產生賣家秀／買家秀海報',btnColor:'紙色：{c}',btnNext:'挑戰下一張',btnPractice:'練習隨機花樣',
+    today:'今日 {s}',streak:'連續 {n} 天',
+    posterHint:'長按圖片儲存/轉發',share:'分享',download:'下載圖片',copy:'複製戰績文案',copied:'已複製',
+    posterHead:'第 {d} 期盲剪窗花鑑定',posterHeadP:'盲剪窗花鑑定 · 練習場',
+    likeness:'還原度',paperLabel:'紙色：{c}',brk:'【{x}】',
+    challenge:'看 3 秒、剪一張，你能剪得比我像嗎？',
+    shareText:'【一剪成花 第 {d} 期】我憑 3 秒記憶剪出「{n}」，還原度 {s}%，定級【{t}】。你能剪得比我像嗎？{u}',
+    colors:['硃砂紅','靛青','黑底金箔','翡翠綠','紅底白'],
+    rims:{round:'團花',scallop:'蓮瓣',star:'星芒',zig:'齒輪'},
+    motifs:{disc:'連珠',tri:'菱紋',heart:'同心',slot:'窗櫺'},
+    officialName:'{m}{r}',
+    myNames:['{o}（真品）','仿{o}','疑似{o}','自稱{o}','不明紙屑'],
+    tiers:['非遺傳人','手工課代表','幼兒園大班水準','抽象派','碎紙機'],
+    quips:[
+      '這把剪刀是有編制的，建議直接進非遺名錄',
+      '老師會把這張貼在教室後牆最中間',
+      '對稱是對稱了，就是和樣板不太熟',
+      '蒙德里安看了想報警，奶奶看了想收走剪刀',
+      '恭喜，你發明了一種很費紙的撒花方式']
+  }
+};
+function pickLang(saved,langs){
+  if(saved&&I18N[saved])return saved;
+  for(const l of langs||[]){
+    const x=String(l).toLowerCase();
+    if(x.startsWith('zh'))return /hant|tw|hk|mo/.test(x)?'zh-Hant':'zh-Hans';
+    if(x.startsWith('en'))return'en';
+  }
+  return'en';
+}
+function pieceNames(lang,motif,rim,tier){
+  const L=I18N[lang],official=fmt(L.officialName,{m:L.motifs[motif],r:L.rims[rim]});
+  return{official,mine:fmt(L.myNames[tier],{o:official})};
+}
+// ==CORE-END==
+
+/* ---------------- runtime ---------------- */
+const BRAND_URL='';                       // put your own site here, e.g. 'play.example.com/papercut'
+const LS='papercut.v1',LOOK_T=3,CUT_T=15,T_FOLD=.42,T_SWAP=.5,T_ZOOM=.4,T_UNF=.5,SHEET_P=512,WEDGE_S=384;
+const SCHEMES=[{paper:[217,40,28],mat:null},{paper:[46,80,176],mat:'#EFE6D2'},{paper:[229,182,70],mat:'#0E0B0A'},{paper:[44,154,118],mat:'#EFE6D2'},{paper:[251,246,234],mat:'#C3211A'}];
+const $=s=>document.querySelector(s);
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const lerp=(a,b,t)=>a+(b-a)*t;
+const easeOutCubic=t=>1-Math.pow(1-t,3);
+const easeInOut=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const easeOutBack=t=>{const c=1.70158;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2)};
+
+let lang=pickLang(new URLSearchParams(location.search).get('lang')||lsGet('wg.lang'),navigator.languages||[navigator.language]);
+const t=(k,v)=>fmt(I18N[lang][k]??I18N.en[k]??k,v);
+function applyI18n(){
+  document.documentElement.lang=lang;
+  document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n)});
+  $('#btnLang').textContent=I18N[lang].langTag;
+}
+applyI18n();
+
+let save;try{save=JSON.parse(lsGet(LS)||'{}')||{}}catch(e){save={}}
+const persist=()=>lsSet(LS,JSON.stringify(save));
+const TODAY=dateSeed();
+if(!save.day||save.day.date!==TODAY||!Array.isArray(save.day.scores))save.day={date:TODAY,scores:[]};
+let colorIdx=clamp(save.color|0,0,4);
+
+/* ---------- audio: everything synthesised ---------- */
+const Snd=(()=>{
+  let ac=null,out=null,nb=null,muted=lsGet('wg.mute')==='1',lastSnip=0;
+  function unlock(){
+    if(!ac){
+      const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+      ac=new AC();out=ac.createGain();out.gain.value=muted?0:1;
+      const comp=ac.createDynamicsCompressor();out.connect(comp);comp.connect(ac.destination);
+      nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    }
+    if(ac.state==='suspended')ac.resume();
+  }
+  function env(g,t0,a,peak,d){g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(peak,t0+a);g.gain.exponentialRampToValueAtTime(.0001,t0+a+d)}
+  function tone(f,dur,o={}){
+    if(!ac)return;const t0=ac.currentTime+(o.at||0),a=o.attack||.005,os=ac.createOscillator(),g=ac.createGain();
+    os.type=o.type||'sine';os.frequency.setValueAtTime(f,t0);if(o.to)os.frequency.exponentialRampToValueAtTime(o.to,t0+dur);
+    env(g,t0,a,o.vol||.2,dur);os.connect(g);g.connect(out);os.start(t0);os.stop(t0+a+dur+.05);
+  }
+  function noise(dur,o={}){
+    if(!ac)return;const t0=ac.currentTime+(o.at||0),a=o.attack||.005,s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();
+    s.buffer=nb;s.loop=true;fl.type=o.type||'bandpass';fl.frequency.setValueAtTime(o.f||1000,t0);
+    if(o.to)fl.frequency.exponentialRampToValueAtTime(o.to,t0+dur);fl.Q.value=o.q||1;
+    env(g,t0,a,o.vol||.2,dur);s.connect(fl);fl.connect(g);g.connect(out);s.start(t0,Math.random());s.stop(t0+a+dur+.05);
+  }
+  return{
+    unlock,
+    get muted(){return muted},
+    toggle(){muted=!muted;lsSet('wg.mute',muted?'1':'0');if(out)out.gain.value=muted?0:1;return muted},
+    beep(last){tone(last?1320:880,last?.3:.12,{vol:.14,type:'triangle'})},
+    tick(){tone(1700,.02,{type:'square',vol:.03})},
+    click(){tone(520,.06,{vol:.1,type:'triangle'})},
+    snip(now){                                 // two blades closing: a crisp double click, rate-limited
+      if(now-lastSnip<.085)return;lastSnip=now;
+      noise(.022,{type:'highpass',f:5200,vol:.16,attack:.002});tone(2900,.03,{to:1900,vol:.05,type:'triangle',attack:.002});
+      noise(.018,{at:.04,type:'highpass',f:6800,vol:.1,attack:.002});
+    },
+    rustle(){noise(.26,{type:'bandpass',f:2200,to:700,q:.7,vol:.22,attack:.02});noise(.1,{at:.03,type:'highpass',f:6000,vol:.07})},
+    whoosh(){noise(.34,{type:'bandpass',f:500,to:2400,q:.9,vol:.14,attack:.08})},
+    fresh(){noise(.12,{type:'highpass',f:3000,vol:.12});tone(180,.12,{to:90,vol:.2})},
+    stamp(tier){
+      tone(90,.2,{to:50,vol:.4});noise(.08,{type:'lowpass',f:900,vol:.22});
+      const seq=[[784,988,1175,1568],[784,988,1175],[659,784],[440,392],[311,294,262]][tier];
+      seq.forEach((f,k)=>tone(f,.35,{at:.12+k*.1,vol:.13,type:tier>2?'sawtooth':'triangle'}));
+    }
+  };
+})();
+
+/* ---------- drawing the paper ---------- */
+const app=$('#app'),cv=$('#cv'),g=cv.getContext('2d');
+const mkCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+let W=1,H=1,DPR=1;
+const Lay={};
+function resize(){
+  W=app.clientWidth;H=app.clientHeight;DPR=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  Lay.R=Math.min(W*.43,H*.27);Lay.cx=W/2;Lay.cy=H*.42;                      // the open sheet
+  Lay.L=Math.min(W*.84,H*.46);Lay.ox=W/2-Lay.L/2;Lay.oy=H*.47+Lay.L/2;      // the folded wedge, enlarged (apex bottom-left)
+  Lay.R2=Math.min(W*.225,H*.16);Lay.ry=clamp(76+(H-310-76)/2,76+Lay.R2+34,H*.4);
+  Lay.lx=W*.26;Lay.rx=W*.74;
+}
+addEventListener('resize',resize);
+
+function fget(F,i,j){if(i<0)i=-1-i;if(j<0)j=-1-j;if(i>=G||j>=G)return 0;return j>i?F[i*G+j]:F[j*G+i]}
+function cover(F,x,y,K){
+  const u=x*G-.5,v=y*G-.5,i=Math.floor(u),j=Math.floor(v),fu=u-i,fv=v-j;
+  const val=(fget(F,i,j)*(1-fu)+fget(F,i+1,j)*fu)*(1-fv)+(fget(F,i,j+1)*(1-fu)+fget(F,i+1,j+1)*fu)*fv,a=(val-.5)*K+.5;
+  return a<0?0:a>1?1:a;
+}
+function fieldOf(m){const F=new Float32Array(CELLS);for(let j=0;j<G;j++)for(let i=j;i<G;i++)F[j*G+i]=blurCell(m,i,j);return F}
+// the whole unfolded sheet, derived from the wedge alone; col = paper, shd = same silhouette in black (shadow / fold shading)
+function renderSheet(m,si){
+  const P=SHEET_P,F=fieldOf(m),col=mkCanvas(P,P),shd=mkCanvas(P,P),gc=col.getContext('2d'),gs=shd.getContext('2d');
+  const ic=gc.createImageData(P,P),is=gs.createImageData(P,P),dc=ic.data,ds=is.data,[pr,pg,pb]=SCHEMES[si].paper,K=P/(2*G)*1.6;
+  let o=0;
+  for(let py=0;py<P;py++){
+    const Y=(py+.5)/P*2-1,ay=Math.abs(Y);
+    for(let px=0;px<P;px++,o+=4){
+      const X=(px+.5)/P*2-1,ax=Math.abs(X),x=ax>ay?ax:ay,y=ax>ay?ay:ax,a=cover(F,x,y,K);
+      if(a<=0)continue;
+      const crease=Math.min(ay,ax,(x-y)*.7071);let sh=1-.05*(X+Y);
+      if(crease<.01)sh*=.84+.16*crease/.01;                                  // the folds stay visible in the opened paper
+      dc[o]=pr*sh;dc[o+1]=pg*sh;dc[o+2]=pb*sh;dc[o+3]=ds[o+3]=a*255;
+    }
+  }
+  gc.putImageData(ic,0,0);gs.putImageData(is,0,0);
+  return{col,shd};
+}
+// the folded wedge the player cuts: re-rendered only where the scissors just went
+const wedge={col:mkCanvas(WEDGE_S,WEDGE_S),shd:mkCanvas(WEDGE_S,WEDGE_S),F:new Float32Array(CELLS)};
+wedge.gc=wedge.col.getContext('2d');wedge.gs=wedge.shd.getContext('2d');
+wedge.ic=wedge.gc.createImageData(WEDGE_S,WEDGE_S);wedge.is=wedge.gs.createImageData(WEDGE_S,WEDGE_S);
+function renderWedge(m,i0,j0,i1,j1){
+  const S=WEDGE_S,F=wedge.F,dc=wedge.ic.data,ds=wedge.is.data,[pr,pg,pb]=SCHEMES[colorIdx].paper,K=S/G*1.6;
+  i0=Math.max(0,i0-1);j0=Math.max(0,j0-1);i1=Math.min(G-1,i1+1);j1=Math.min(G-1,j1+1);
+  for(let j=j0;j<=j1;j++)for(let i=Math.max(i0,j);i<=i1;i++)F[j*G+i]=blurCell(m,i,j);
+  const px0=clamp(Math.floor((i0-1.5)/G*S),0,S-1),px1=clamp(Math.ceil((i1+2.5)/G*S),0,S-1);
+  const py0=clamp(Math.floor((1-(j1+2.5)/G)*S),0,S-1),py1=clamp(Math.ceil((1-(j0-1.5)/G)*S),0,S-1);
+  for(let py=py0;py<=py1;py++){
+    const wy=1-(py+.5)/S;
+    for(let px=px0;px<=px1;px++){
+      const wx=(px+.5)/S,o=(py*S+px)*4,dcov=clamp((wx-wy)*S*.7071+.5,0,1),a=dcov>0?cover(F,wx,wy,K)*dcov:0;
+      const sh=1-.06*(wx-wy-.4);
+      dc[o]=pr*sh;dc[o+1]=pg*sh;dc[o+2]=pb*sh;dc[o+3]=ds[o+3]=a*255;
+    }
+  }
+  wedge.gc.putImageData(wedge.ic,0,0,px0,py0,px1-px0+1,py1-py0+1);wedge.gs.putImageData(wedge.is,0,0,px0,py0,px1-px0+1,py1-py0+1);
+}
+// fold stage f: 0 = wedge, 1 = quarter, 2 = half, 3 = open; fractions animate the flap turning over
+function region(k,R){
+  g.beginPath();
+  if(k===0){g.moveTo(0,0);g.lineTo(R,0);g.lineTo(R,-R);g.closePath()}
+  else if(k===1)g.rect(0,-R,R,R);else if(k===2)g.rect(-R,-R,2*R,R);else g.rect(-R,-R,2*R,2*R);
+}
+function drawPaper(img,cx,cy,R,f,shade){
+  const k=f>=3?3:Math.floor(f),fr=f>=3?0:f-k,a0=g.globalAlpha;
+  g.save();g.translate(cx,cy);
+  g.save();region(k,R);g.clip();g.drawImage(img,-R,-R,2*R,2*R);g.restore();
+  if(fr>0){
+    let s=Math.cos(Math.PI*fr);if(Math.abs(s)<.004)s=.004;
+    g.save();
+    if(k===0){g.rotate(-Math.PI/4);g.scale(1,s);g.rotate(Math.PI/4)}else if(k===1)g.scale(s,1);else g.scale(1,s);
+    region(k,R);g.clip();g.drawImage(img,-R,-R,2*R,2*R);
+    if(shade){g.globalAlpha=a0*.42*(1-Math.abs(s));g.drawImage(shade,-R,-R,2*R,2*R)}
+    g.restore();
+  }
+  g.restore();g.globalAlpha=a0;
+}
+function drawSheet(sh,cx,cy,R,f,alpha,mat){
+  if(alpha<=0||R<=0)return;
+  if(mat){g.globalAlpha=alpha;g.fillStyle='rgba(0,0,0,.35)';g.fillRect(cx-R*1.13+4,cy-R*1.13+6,R*2.26,R*2.26);g.fillStyle=mat;g.fillRect(cx-R*1.13,cy-R*1.13,R*2.26,R*2.26)}
+  g.globalAlpha=alpha*.45;drawPaper(sh.shd,cx+R*.03,cy+R*.045,R,f);
+  g.globalAlpha=alpha;drawPaper(sh.col,cx,cy,R,f,sh.shd);
+  g.globalAlpha=1;
+}
+function drawWedge(ox,oy,L,alpha){
+  const y=oy-L;
+  g.globalAlpha=alpha*.45;g.drawImage(wedge.shd,ox+7,y+9,L,L);
+  for(let k=3;k>=1;k--){                                                    // eight layers of paper have an edge
+    g.globalAlpha=alpha;g.drawImage(wedge.col,ox+k*1.5,y+k*1.5,L,L);
+    g.globalAlpha=alpha*.3;g.drawImage(wedge.shd,ox+k*1.5,y+k*1.5,L,L);
+  }
+  g.globalAlpha=alpha;g.drawImage(wedge.col,ox,y,L,L);
+  g.globalAlpha=alpha*.3;g.setLineDash([4,6]);g.lineWidth=1;g.strokeStyle='#F3E3C8';
+  g.beginPath();g.moveTo(ox,oy);g.lineTo(ox+L,oy);g.lineTo(ox+L,oy-L);g.closePath();g.stroke();g.setLineDash([]);
+  g.globalAlpha=1;
+}
+
+/* ---------- state ---------- */
+let state='READY',stT=0,time=0,piece=null,mode='daily',pieceNo=0,result=null;
+let mask=sectorMask(),shT=null,shU=null,shDemo=null,ptr=null,dirty=null,lastBeep=-1,foldIdx=-1,swapped=false,shown=0;
+const flecks=[];
+function nextPiece(){
+  if(save.day.scores.length<3){mode='daily';pieceNo=save.day.scores.length;piece=dailyPieces(TODAY)[pieceNo]}
+  else{mode='practice';pieceNo=0;piece=randomPiece(mulberry32((Math.random()*0x7fffffff)|0))}
+}
+function updateHud(){
+  $('#runLabel').textContent=mode==='daily'?t('daily',{d:TODAY}):t('practice');
+  document.querySelectorAll('#dots i').forEach((el,k)=>{const n=save.day.scores.length;el.className=k<n?'done':(mode==='daily'&&k===n&&state!=='READY'?'now':'')});
+  const done=save.day.scores.length>=3;
+  $('#btnStart').textContent=done?t('startPractice'):t('start');
+  const bits=[];if(save.day.scores.length)bits.push(t('today',{s:save.day.scores.map(s=>s.toFixed(1)).join(' / ')}));
+  if(save.streak&&save.streak.count>1)bits.push(t('streak',{n:save.streak.count}));
+  $('#readyDone').textContent=bits.join('   ');
+  $('#btnColor').textContent=t('btnColor',{c:I18N[lang].colors[colorIdx]});
+  $('#btnNext').textContent=done?t('btnPractice'):t('btnNext');
+  if(result)fillCard(false);
+}
+function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),1300)}
+function cue(key){const el=$('#cue');if(key){el.textContent=t(key);el.dataset.key=key;el.classList.remove('off')}else el.classList.add('off')}
+function setClock(frac,label,cls){$('#clockArc').style.strokeDashoffset=213.63*(1-clamp(frac,0,1));$('#clockNum').textContent=label;$('#clock').className=cls||''}
+function hideTags(){['#tagL','#tagR','#ring'].forEach(s=>$(s).style.visibility='hidden')}
+function freshSheet(){mask=sectorMask();renderWedge(mask,0,0,G-1,G-1);dirty=null}
+
+function enterReady(){
+  state='READY';result=null;$('#ready').hidden=false;$('#card').hidden=true;$('#clock').hidden=true;$('#cutBar').hidden=true;cue(null);hideTags();
+  if(!shDemo)shDemo=renderSheet(makeTarget(2,mulberry32(20260217)).mask,colorIdx);
+  updateHud();
+}
+function beginPreview(){
+  nextPiece();result=null;state='PREVIEW';stT=0;lastBeep=-1;ptr=null;flecks.length=0;
+  shT=renderSheet(piece.mask,colorIdx);shU=null;
+  $('#ready').hidden=true;$('#card').hidden=true;$('#cutBar').hidden=true;$('#clock').hidden=false;hideTags();
+  cue('memorize');updateHud();
+}
+function beginCut(){
+  state='CUT';stT=0;lastBeep=-1;ptr=null;$('#clock').hidden=false;$('#cutBar').hidden=false;cue('cutHint');
+}
+function endCut(){
+  if(state!=='CUT')return;
+  state='UNFOLD';stT=0;foldIdx=-1;ptr=null;cue(null);$('#clock').hidden=true;$('#cutBar').hidden=true;$('#ring').style.visibility='hidden';
+  const score=likeness(mask,piece.mask);
+  result={score,tier:tierFromScore(score),motif:piece.motif,rim:piece.rim,mode,no:pieceNo,user:Uint8Array.from(mask),target:piece.mask};
+  shU=renderSheet(mask,colorIdx);
+  if(mode==='daily'){save.day.scores.push(score);save.streak=nextStreak(save.streak,TODAY)}
+  if(!save.best||score>save.best)save.best=score;
+  persist();Snd.whoosh();
+}
+function beginReveal(){
+  state='REVEAL';stT=0;shown=0;lastBeep=-1;
+  $('#tier').className='';fillCard(true);$('#card').hidden=false;updateHud();
+}
+function fillCard(fresh){
+  const r=result,nm=pieceNames(lang,r.motif,r.rim,r.tier);
+  $('#pieceName').textContent=nm.mine;$('#quip').textContent=I18N[lang].quips[r.tier];$('#tier').textContent=I18N[lang].tiers[r.tier];
+  if(fresh)$('#scoreNum').innerHTML='0.0<small>%</small>';
+}
+function recolor(){
+  if(result){shT=renderSheet(result.target,colorIdx);shU=renderSheet(result.user,colorIdx)}
+  shDemo=null;
+}
+
+/* ---------- poster ---------- */
+const fontSans=()=>lang==='zh-Hant'?'"Kaiti TC","BiauKai","DFKai-SB","PingFang TC","Microsoft JhengHei",sans-serif'
+  :lang==='zh-Hans'?'"Kaiti SC","STKaiti","KaiTi","PingFang SC","Microsoft YaHei",sans-serif'
+  :'"Avenir Next","Futura","Trebuchet MS","Segoe UI",Arial,sans-serif';
+const FONT_NUM='"Avenir Next","Futura","Trebuchet MS","Segoe UI",Arial,sans-serif';
+function siteUrl(){return BRAND_URL||(/^https?:$/.test(location.protocol)?location.host+location.pathname.replace(/index\.html$/,''):'')}
+function drawPoster(){
+  const PW=1080,PH=1440,c=mkCanvas(PW,PH),q=c.getContext('2d'),r=result,FS=fontSans(),L=I18N[lang],nm=pieceNames(lang,r.motif,r.rim,r.tier),rr=mulberry32(4);
+  const BONE='#F3E3C8',DIM='#B39A82',RED='#D9281C',GOLD='#F0C24B',mat=SCHEMES[colorIdx].mat;
+  q.fillStyle='#1A0E0A';q.fillRect(0,0,PW,PH);
+  const gl=q.createRadialGradient(540,470,20,540,470,760);gl.addColorStop(0,'rgba(170,78,22,.85)');gl.addColorStop(.45,'rgba(90,38,16,.55)');gl.addColorStop(1,'rgba(26,14,10,0)');
+  q.fillStyle=gl;q.fillRect(0,0,PW,PH);
+  for(let i=0;i<240;i++){q.fillStyle=`rgba(255,205,150,${rr()*.035})`;q.fillRect(rr()*PW,0,1+rr()*2,PH)}       // lacquered wood grain
+  const text=(str,x,y,font,col,align,maxW)=>{q.font=font;q.fillStyle=col;q.textAlign=align||'left';q.textBaseline='alphabetic';if(maxW)q.fillText(str,x,y,maxW);else q.fillText(str,x,y)};
+  text(L.title,60,118,`700 64px ${FS}`,BONE,'left',470);
+  text(r.mode==='daily'?fmt(L.posterHead,{d:TODAY}):L.posterHeadP,PW-60,112,`700 30px ${FS}`,DIM,'right',470);
+  q.fillStyle=RED;q.fillRect(60,146,PW-120,5);
+  // sample | mine
+  const py=196,ps=466,lx=60,rx=PW-60-ps;
+  [[lx,shT],[rx,shU]].forEach(([x,sh])=>{
+    q.fillStyle='rgba(0,0,0,.4)';q.fillRect(x+8,py+10,ps,ps);
+    q.fillStyle=mat||'#2A1610';q.fillRect(x,py,ps,ps);q.strokeStyle='rgba(243,227,200,.3)';q.lineWidth=2;q.strokeRect(x+1,py+1,ps-2,ps-2);
+    const R=206,cx=x+ps/2,cy=py+ps/2;
+    q.globalAlpha=.45;q.drawImage(sh.shd,cx-R+7,cy-R+10,2*R,2*R);q.globalAlpha=1;q.drawImage(sh.col,cx-R,cy-R,2*R,2*R);
+  });
+  const cap=(x,head,name)=>{
+    text(fmt(L.brk,{x:head}),x+ps/2,py+ps+58,`700 36px ${FS}`,BONE,'center',ps);
+    text(name,x+ps/2,py+ps+104,`400 30px ${FS}`,DIM,'center',ps-10);
+  };
+  cap(lx,L.official,nm.official);cap(rx,L.mine,nm.mine);
+  // the gold seal with the likeness
+  q.save();q.translate(PW/2,py+ps/2);q.rotate(-.14);
+  q.fillStyle='rgba(0,0,0,.45)';q.beginPath();q.arc(5,8,122,0,7);q.fill();
+  q.fillStyle=GOLD;q.beginPath();q.arc(0,0,120,0,7);q.fill();
+  q.strokeStyle='#1A0E0A';q.lineWidth=3;q.beginPath();q.arc(0,0,106,0,7);q.stroke();
+  q.fillStyle='#1A0E0A';q.textAlign='center';q.textBaseline='alphabetic';
+  q.font=`700 28px ${FS}`;q.fillText(L.likeness,0,-44,180);
+  q.font=`700 72px ${FONT_NUM}`;q.fillText(r.score.toFixed(1)+'%',0,34,196);
+  q.font=`700 22px ${FONT_NUM}`;q.fillText(String(r.mode==='daily'?TODAY:'· · ·'),0,74,160);
+  q.restore();
+  // verdict
+  const vy=852;
+  q.font=`700 60px ${FS}`;const tw=Math.min(520,q.measureText(L.tiers[r.tier]).width)+56;
+  q.save();q.translate(60,vy);q.rotate(-.025);q.fillStyle=RED;q.fillRect(0,0,tw,96);q.restore();
+  text(L.tiers[r.tier],88,vy+68,`700 60px ${FS}`,BONE,'left',520);
+  text(fmt(L.paperLabel,{c:L.colors[colorIdx]}),PW-60,vy+62,`400 28px ${FS}`,DIM,'right',PW-200-tw);
+  q.font=`400 40px ${FS}`;const ql=wrapText(s=>q.measureText(s).width,L.quips[r.tier],PW-120).slice(0,3);
+  ql.forEach((l,i)=>text(l,60,vy+176+i*58,`400 40px ${FS}`,BONE));
+  q.fillStyle='rgba(243,227,200,.25)';q.fillRect(60,1204,PW-120,2);
+  q.font=`700 42px ${FS}`;const cl=wrapText(s=>q.measureText(s).width,L.challenge,PW-120).slice(0,2);
+  cl.forEach((l,i)=>text(l,60,1276+i*56,`700 42px ${FS}`,BONE));
+  text(siteUrl()||L.title,60,1394,`400 26px ${FONT_NUM}`,GOLD,'left',PW-120);
+  return c;
+}
+function shareText(){
+  const r=result,nm=pieceNames(lang,r.motif,r.rim,r.tier);
+  return t('shareText',{d:r.mode==='daily'?TODAY:'∞',n:nm.mine,s:r.score.toFixed(1),t:I18N[lang].tiers[r.tier],u:siteUrl()||location.href});
+}
+let posterCanvas=null;
+function openPoster(){if(!result||!shU)return;posterCanvas=drawPoster();$('#posterImg').src=posterCanvas.toDataURL('image/png');$('#modal').hidden=false;$('#btnShare').hidden=!navigator.share}
+async function copyText(str){
+  try{await navigator.clipboard.writeText(str)}
+  catch(e){const ta=document.createElement('textarea');ta.value=str;ta.style.cssText='position:fixed;opacity:0';document.body.append(ta);ta.select();try{document.execCommand('copy')}catch(_){}ta.remove()}
+  toast(t('copied'));
+}
+
+/* ---------- input ---------- */
+const touch=$('#touch');
+const pos=e=>{const r=app.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+function snipAt(ax,ay,bx,by){                                  // screen px → wedge coordinates → scissors
+  const L=Lay.L,x0=(ax-Lay.ox)/L,y0=(Lay.oy-ay)/L,x1=(bx-Lay.ox)/L,y1=(Lay.oy-by)/L;
+  const n=brushStroke(mask,x0,y0,x1,y1,BRUSH_R);
+  if(!n)return;
+  const i0=Math.floor((Math.min(x0,x1)-BRUSH_R)*G),i1=Math.floor((Math.max(x0,x1)+BRUSH_R)*G),j0=Math.floor((Math.min(y0,y1)-BRUSH_R)*G),j1=Math.floor((Math.max(y0,y1)+BRUSH_R)*G);
+  dirty=dirty?[Math.min(dirty[0],i0),Math.min(dirty[1],j0),Math.max(dirty[2],i1),Math.max(dirty[3],j1)]:[i0,j0,i1,j1];
+  Snd.snip(time);
+  const [pr,pg,pb]=SCHEMES[colorIdx].paper;
+  for(let k=0;k<Math.min(3,1+(n>>5))&&flecks.length<70;k++)
+    flecks.push({x:bx+(Math.random()-.5)*14,y:by+(Math.random()-.5)*14,vx:(Math.random()-.5)*90,vy:-40-Math.random()*90,rot:Math.random()*6.3,vr:(Math.random()-.5)*12,s:4+Math.random()*6,life:0,max:.9+Math.random()*.6,c:`rgb(${pr},${pg},${pb})`});
+}
+touch.addEventListener('pointerdown',e=>{
+  Snd.unlock();if(state!=='CUT'||ptr)return;
+  try{touch.setPointerCapture(e.pointerId)}catch(_){}
+  const p=pos(e);ptr={id:e.pointerId,x:p.x,y:p.y};cue(null);snipAt(p.x,p.y,p.x,p.y);
+});
+touch.addEventListener('pointermove',e=>{if(!ptr||ptr.id!==e.pointerId||state!=='CUT')return;const p=pos(e);snipAt(ptr.x,ptr.y,p.x,p.y);ptr.x=p.x;ptr.y=p.y});
+const up=e=>{if(ptr&&ptr.id===e.pointerId)ptr=null};
+touch.addEventListener('pointerup',up);touch.addEventListener('pointercancel',up);
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('contextmenu',e=>{if(e.target.id!=='posterImg')e.preventDefault()});
+addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').hidden=true;if((e.key===' '||e.key==='Enter')&&state==='CUT'){e.preventDefault();endCut()}});
+
+$('#btnLang').onclick=()=>{Snd.unlock();Snd.click();const order=['en','zh-Hans','zh-Hant'];lang=order[(order.indexOf(lang)+1)%3];lsSet('wg.lang',lang);applyI18n();updateHud();
+  const c=$('#cue');if(!c.classList.contains('off')&&c.dataset.key)c.textContent=t(c.dataset.key);if(!$('#modal').hidden)openPoster()};
+function syncMute(){$('#muteWave').style.display=Snd.muted?'none':'';$('#muteX').style.display=Snd.muted?'':'none'}
+$('#btnMute').onclick=()=>{Snd.unlock();Snd.toggle();syncMute();Snd.click()};syncMute();
+$('#btnStart').onclick=()=>{Snd.unlock();Snd.click();beginPreview()};
+$('#btnDone').onclick=()=>{Snd.click();endCut()};
+$('#btnReset').onclick=()=>{if(state!=='CUT')return;Snd.fresh();freshSheet()};
+$('#btnPoster').onclick=()=>{Snd.click();openPoster()};
+$('#btnColor').onclick=()=>{Snd.rustle();colorIdx=(colorIdx+1)%5;save.color=colorIdx;persist();recolor();updateHud();if(!$('#modal').hidden)openPoster()};
+$('#btnNext').onclick=()=>{Snd.click();beginPreview()};
+$('#btnClose').onclick=()=>{$('#modal').hidden=true};
+$('#btnCopy').onclick=()=>copyText(shareText());
+$('#btnDl').onclick=()=>{const a=document.createElement('a');a.download=`snip-unfold-${TODAY}.png`;a.href=$('#posterImg').src;document.body.append(a);a.click();a.remove()};
+$('#btnShare').onclick=()=>{
+  if(!posterCanvas)return;
+  posterCanvas.toBlob(async b=>{
+    const f=new File([b],'snip-unfold.png',{type:'image/png'}),data={text:shareText()};
+    try{if(navigator.canShare&&navigator.canShare({files:[f]}))data.files=[f];await navigator.share(data)}catch(e){}
+  },'image/png');
+};
+
+/* ---------- loop ---------- */
+function placeTag(el,x,y){el.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`;el.style.visibility='visible'}
+function update(dt){
+  stT+=dt;
+  if(state==='PREVIEW'){
+    const left=Math.max(0,LOOK_T-stT),n=Math.ceil(left);
+    setClock(left/LOOK_T,String(Math.max(1,n)));
+    if(n!==lastBeep&&n>0){lastBeep=n;Snd.beep(false)}
+    if(stT>=LOOK_T){state='FOLD';stT=0;foldIdx=-1;swapped=false;cue(null);$('#clock').hidden=true}
+  }else if(state==='FOLD'){
+    const idx=Math.floor(stT/T_FOLD);
+    if(idx<3&&idx!==foldIdx){foldIdx=idx;Snd.rustle()}
+    if(stT>=3*T_FOLD&&!swapped){swapped=true;freshSheet();Snd.whoosh()}
+    if(stT>=3*T_FOLD+T_SWAP)beginCut();
+  }else if(state==='CUT'){
+    const left=Math.max(0,CUT_T-stT);setClock(left/CUT_T,left.toFixed(1),'small'+(left<=3?' hot':''));
+    const n=Math.ceil(left);if(left<=3&&n!==lastBeep&&n>0){lastBeep=n;Snd.beep(false)}
+    const ring=$('#ring');
+    if(ptr){const d=BRUSH_R*Lay.L*2;ring.style.width=ring.style.height=d+'px';ring.style.transform=`translate(${ptr.x-d/2}px,${ptr.y-d/2}px)`;ring.style.visibility='visible'}
+    else ring.style.visibility='hidden';
+    if(dirty){renderWedge(mask,dirty[0],dirty[1],dirty[2],dirty[3]);dirty=null}
+    if(left<=0){Snd.beep(true);endCut()}
+  }else if(state==='UNFOLD'){
+    const idx=Math.floor((stT-T_ZOOM)/T_UNF);
+    if(stT>=T_ZOOM&&idx<3&&idx!==foldIdx){foldIdx=idx;Snd.rustle()}
+    if(stT>=T_ZOOM+3*T_UNF+.35)beginReveal();
+  }else if(state==='REVEAL'){
+    if(stT>.6){placeTag($('#tagL'),Lay.lx,Lay.ry-Lay.R2-22);placeTag($('#tagR'),Lay.rx,Lay.ry-Lay.R2-22)}
+    const dur=1.1,c=clamp((stT-.5)/dur,0,1),val=result.score*easeOutCubic(c);
+    if(shown<2){
+      $('#scoreNum').innerHTML=val.toFixed(1)+'<small>%</small>';
+      if(c>0&&c<1&&Math.floor(stT*22)!==lastBeep){lastBeep=Math.floor(stT*22);Snd.tick()}
+      if(c>=1&&shown===0)shown=1;
+      if(shown===1&&stT>.5+dur+.15){shown=2;$('#tier').className='on';Snd.stamp(result.tier)}
+    }
+  }
+  for(let i=flecks.length-1;i>=0;i--){
+    const f=flecks[i];f.life+=dt;if(f.life>=f.max){flecks.splice(i,1);continue}
+    f.vy+=520*dt;f.vx*=1-1.5*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.rot+=f.vr*dt;
+  }
+}
+function draw(){
+  g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,W,H);
+  const{cx,cy,R,ox,oy,L}=Lay,mat=SCHEMES[colorIdx].mat;
+  if(state==='READY'){
+    if(!shDemo)shDemo=renderSheet(makeTarget(2,mulberry32(20260217)).mask,colorIdx);
+    drawSheet(shDemo,cx,H*.34,R*(1+.012*Math.sin(time*1.3)),3,1,mat);
+  }else if(state==='PREVIEW'){
+    const s=easeOutBack(Math.min(1,stT/.4));
+    drawSheet(shT,cx,cy,R*Math.max(.01,s),3,Math.min(1,stT/.2),mat);
+  }else if(state==='FOLD'){
+    if(stT<3*T_FOLD){const q=stT/T_FOLD,n=Math.floor(q);drawSheet(shT,cx,cy,R,3-(n+easeInOut(q-n)),1)}
+    else{
+      const u=clamp((stT-3*T_FOLD)/T_SWAP,0,1),e=easeOutCubic(u);
+      drawSheet(shT,cx-u*W*.7,cy,R,0,1-u);                                   // the sample is whisked away…
+      drawWedge(lerp(cx,ox,e),lerp(cy,oy,e),lerp(R,L,e),u);                  // …and a fresh folded sheet lands under the scissors
+    }
+  }else if(state==='CUT'){
+    drawWedge(ox,oy,L,1);
+  }else if(state==='UNFOLD'){
+    if(stT<T_ZOOM){const e=easeInOut(stT/T_ZOOM);drawSheet(shU,lerp(ox,cx,e),lerp(oy,cy,e),lerp(L,R,e),0,1)}
+    else{const q=Math.min(3,(stT-T_ZOOM)/T_UNF),n=Math.floor(q);drawSheet(shU,cx,cy,R,q>=3?3:n+easeInOut(q-n),1)}
+  }else if(state==='REVEAL'){
+    const e=easeOutCubic(Math.min(1,stT/.7)),p=easeOutBack(clamp((stT-.25)/.5,0,1));
+    drawSheet(shT,Lay.lx,Lay.ry,Lay.R2*Math.max(.01,p),3,clamp((stT-.25)/.2,0,1),mat);
+    drawSheet(shU,lerp(cx,Lay.rx,e),lerp(cy,Lay.ry,e),lerp(R,Lay.R2,e),3,1,e>=1?mat:null);
+  }
+  for(const f of flecks){
+    g.save();g.translate(f.x,f.y);g.rotate(f.rot);g.globalAlpha=1-f.life/f.max;g.fillStyle=f.c;
+    g.fillRect(-f.s/2,-f.s*Math.abs(Math.cos(f.rot*1.7))/2,f.s,f.s*Math.abs(Math.cos(f.rot*1.7)));g.restore();
+  }
+  g.globalAlpha=1;
+}
+let last=performance.now();
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;
+  update(dt);draw();
+}
+resize();
+freshSheet();
+nextPiece();enterReady();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
