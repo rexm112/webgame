@@ -1,0 +1,12 @@
+{
+  "name": "webgame",
+  "private": true,
+  "type": "module",
+  "description": "SPLIT 50/50 and 3S POTTERY: two single-file daily-challenge web games",
+  "scripts": {
+    "test": "./scripts/verify-gate.sh"
+  },
+  "devDependencies": {
+    "three": "0.165.0"
+  }
+}

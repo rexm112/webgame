@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B0D12">
+<title>SPLIT 50/50 · 3S POTTERY</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#05060a}
+body{display:flex;justify-content:center}
+#app{position:relative;width:min(100vw,480px);height:100%;height:100dvh;overflow:hidden;background:#F4F1EA}
+a{position:absolute;left:0;right:0;display:flex;flex-direction:column;justify-content:center;padding:0 28px;text-decoration:none}
+a:focus-visible{outline:3px solid #00F0FF;outline-offset:-6px}
+#split{top:0;height:56%;background:#0B0D12;color:#ECE8DC;clip-path:polygon(0 0,100% 0,100% 80%,0 100%);padding-bottom:8%;
+  font-family:"Avenir Next Condensed","DIN Alternate","Bahnschrift","Roboto Condensed","Arial Narrow","PingFang SC","Microsoft YaHei",sans-serif;
+  background-image:linear-gradient(rgba(140,170,210,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(140,170,210,.07) 1px,transparent 1px);background-size:32px 32px}
+#split h2{margin:0;font-size:clamp(58px,19vw,88px);font-weight:800;font-style:italic;line-height:.92;color:#E5C158;letter-spacing:.01em}
+#split p{margin:14px 0 0;font-size:19px;letter-spacing:.08em}
+#cut{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 0 6px rgba(0,240,255,.9))}
+#cut line{stroke:#00F0FF;stroke-width:2}
+#pottery{bottom:0;height:54%;color:#1C1917;padding-top:14%;
+  font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Songti SC","STSong","Noto Serif CJK SC","SimSun",serif}
+html[lang="zh-Hant"] #pottery{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Songti TC","Noto Serif CJK TC","PMingLiU",serif}
+#pottery h2{margin:0;font-size:clamp(44px,13.5vw,64px);font-weight:700;line-height:1.05;letter-spacing:.04em}
+#pottery p{margin:14px 0 0;font-size:18px;letter-spacing:.06em;color:#57504a}
+#seal{position:absolute;right:26px;bottom:calc(30px + env(safe-area-inset-bottom));width:84px;height:84px;border-radius:50%;background:#B91C1C;color:#F4F1EA;
+  display:grid;place-items:center;font-family:"Didot","Bodoni 72",Georgia,serif;font-size:34px;transform:rotate(-10deg);box-shadow:inset 0 0 0 4px #B91C1C,inset 0 0 0 6px #F4F1EA}
+#lang{position:absolute;right:16px;top:calc(14px + env(safe-area-inset-top));width:38px;height:38px;border:1px solid rgba(140,170,210,.3);border-radius:50%;
+  background:rgba(11,13,18,.6);color:#ECE8DC;font:inherit;font-size:13px;cursor:pointer;z-index:2}
+</style>
+</head>
+<body>
+<div id="app">
+  <a id="pottery" href="pottery/"><h2 data-i18n="pTitle"></h2><p data-i18n="pRule"></p><span id="seal">3s</span></a>
+  <a id="split" href="split/"><h2>SPLIT<br>50/50</h2><p data-i18n="sRule"></p></a>
+  <svg id="cut" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="-2" y1="56.22" x2="102" y2="44.58" vector-effect="non-scaling-stroke"/></svg>
+  <button id="lang" type="button" aria-label="Language"></button>
+</div>
+<script>
+const I18N={
+  en:{tag:'EN',sRule:'One swipe. Two equal halves.',pTitle:'3S POTTERY',pRule:'Look for 3 seconds. Throw it from memory.'},
+  'zh-Hans':{tag:'简',sRule:'一刀下去，刚好对半',pTitle:'三秒盲拉坯',pRule:'看 3 秒，凭记忆捏出来'},
+  'zh-Hant':{tag:'繁',sRule:'一刀下去，剛好對半',pTitle:'三秒盲拉坯',pRule:'看 3 秒，憑記憶捏出來'}
+};
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+let lang=new URLSearchParams(location.search).get('lang')||get('wg.lang');
+if(!I18N[lang]){
+  lang='en';
+  for(const l of navigator.languages||[navigator.language||'en']){
+    const x=l.toLowerCase();
+    if(x.startsWith('zh')){lang=/hant|tw|hk|mo/.test(x)?'zh-Hant':'zh-Hans';break}
+    if(x.startsWith('en'))break;
+  }
+}
+function apply(){
+  document.documentElement.lang=lang;
+  document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=I18N[lang][el.dataset.i18n]});
+  document.getElementById('lang').textContent=I18N[lang].tag;
+  for(const a of document.querySelectorAll('a'))a.href=a.id+'/'+(location.protocol==='file:'?'index.html':'');
+}
+document.getElementById('lang').onclick=()=>{
+  const o=['en','zh-Hans','zh-Hant'];lang=o[(o.indexOf(lang)+1)%3];
+  try{localStorage.setItem('wg.lang',lang)}catch(e){}
+  apply();
+};
+apply();
+</script>
+</body>
+</html>
